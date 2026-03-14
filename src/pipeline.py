@@ -13,19 +13,18 @@ from plotters import (
     plot_permutation_distances,
     plot_delta_separation_comparison,
     plot_peak_classification,
-    plot_metrics_bar,
     plot_patk_ratk,
-    plot_noise_summary,
 )
 from moire_functions import HoneycombPipeline, collect_honeycomb_across_parameters
 from ssf_process import calculate_ssf_across_angles
 from geometry_process import compute_hausdorff_across_angles
-from models import ConfigModel, DistancesModel, SSFRunResult
+from models import ConfigModel, DistancesModel, SSFRunResult, PeakClassficationResult
+
+def mad(x):
+    return np.median(np.abs(x - np.median(x)))
 
 
-def mad(x): return np.median(np.abs(x - np.median(x)))
-
-def detect_peaks(theta,f,kappa: float = 1.4826):
+def detect_peaks(theta, f, kappa: float = 1.4826) -> PeakClassficationResult:
     # tau = kappa * MAD(s)
 
     # sort & cast
@@ -34,16 +33,16 @@ def detect_peaks(theta,f,kappa: float = 1.4826):
     f = np.asarray(f, dtype=float)[order]
     n = len(f)
     if n < 2:
-        return {
-            "theta": theta,
-            "f": f,
-            "df": np.zeros(n, dtype=float),
-            "s": np.zeros(n, dtype=float),
-            "ddf": np.full(n, np.nan, dtype=float),
-            "tau": 0.0,
-            "keep_idx": np.array([], dtype=int),
-            "remove_idx": np.arange(n, dtype=int),
-        }
+        return PeakClassficationResult(
+            theta=theta,
+            f=f,
+            df=np.zeros(n, dtype=float),
+            s=np.zeros(n, dtype=float),
+            ddf=np.full(n, np.nan, dtype=float),
+            tau=0.0,
+            keep_idx=np.array([], dtype=int),
+            remove_idx=np.arange(n, dtype=int),
+        )
 
     # first derivative and score
     df = np.empty(n, dtype=float)
@@ -71,16 +70,16 @@ def detect_peaks(theta,f,kappa: float = 1.4826):
     remove_idx = np.flatnonzero(~mask)
 
     # 9) return (same keys as your previous function)
-    return {
-        "theta": theta,
-        "f": f,
-        "df": df,
-        "s": s,
-        "ddf": ddf,
-        "tau": tau,  # your dashed line threshold
-        "keep_idx": keep_idx,  # selected with local-max via find_peaks
-        "remove_idx": remove_idx,
-    }
+    return PeakClassficationResult(
+        theta=theta,
+        f=f,
+        df=df,
+        s=s,
+        ddf=ddf,
+        tau=tau,
+        keep_idx=keep_idx,
+        remove_idx=remove_idx,
+    )
 
 
 def classification_procedure(
@@ -138,9 +137,8 @@ def classify_peaks(
     kappa: float,
     threshold: float,
     commensurate_angles: list[float],
-    fixed_box_size:bool
+    fixed_box_size: bool,
 ) -> dict[str, dict[str, Any]]:
-    
     classified_peaks = dict()
     size_fix = "fixed" if fixed_box_size else "unfixed"
     for dat in data:
@@ -148,67 +146,71 @@ def classify_peaks(
         current_dat = getattr(dat, size_fix)
         theta_vals = np.array(list(current_dat.keys()))
         f_theta = np.array(list(current_dat.values()))
-        #f_theta_tilde = (f_theta - np.median(f_theta)) / (kappa * mad(f_theta))
+        # f_theta_tilde = (f_theta - np.median(f_theta)) / (kappa * mad(f_theta))
 
         peaks = detect_peaks(theta_vals, f_theta, kappa=kappa)
         classified = classification_procedure(
             commensurate_angles=commensurate_angles,
-            theta=peaks['theta'],
-            peak_idx=peaks["keep_idx"],
+            theta=peaks.theta,
+            peak_idx=peaks.keep_idx,
             epsilon=threshold,
         )
         classified_peaks[tol] = {
-            "theta": peaks["theta"],
-            "f_theta": peaks["f"],
+            "theta": peaks.theta,
+            "f_theta": peaks.f,
             "peaks": peaks,
             "classified": classified,
         }
 
     # CALCULATE FOR THE SSF
-    theta_vals = np.array(list(ssf_result.distances.keys()))
-    f_theta = np.array(list(ssf_result.distances.values()))
+    theta_vals = np.array(ssf_result.angles, dtype=float)
+    f_theta = ssf_result.distances
     peaks = detect_peaks(theta_vals, f_theta, kappa=kappa)
     classified = classification_procedure(
-        theta=peaks['theta'],
-        peak_idx=peaks["keep_idx"],
+        theta=peaks.theta,
+        peak_idx=peaks.keep_idx,
         commensurate_angles=commensurate_angles,
         epsilon=threshold,
     )
     classified_peaks["SSF"] = {
-        "theta": peaks["theta"],
-        "f_theta": peaks["f"],
+        "theta": peaks.theta,
+        "f_theta": peaks.f,
         "peaks": peaks,
         "classified": classified,
     }
 
     # CALCULATE FOR THE HAUSDORF
-    theta_vals = np.array(list(haus_dict.keys())) 
-    f_theta = np.array(list(haus_dict.values())) 
+    theta_vals = np.array(list(haus_dict.keys()))
+    f_theta = np.array(list(haus_dict.values()))
     peaks = detect_peaks(theta_vals, f_theta, kappa=kappa)
     classified = classification_procedure(
-        theta=peaks['theta'],
-        peak_idx=peaks["keep_idx"],
+        theta=peaks.theta,
+        peak_idx=peaks.keep_idx,
         commensurate_angles=commensurate_angles,
         epsilon=threshold,
     )
     classified_peaks["Hausdorff"] = {
-        "theta": peaks["theta"],
-        "f_theta": peaks["f"],
+        "theta": peaks.theta,
+        "f_theta": peaks.f,
         "peaks": peaks,
         "classified": classified,
     }
 
     return classified_peaks
 
+def get_scores(peak_idx, df): return -df[peak_idx]
 
-def get_scores(peak_idx, df):
-    return -df[peak_idx]
-
-def _collect_preds_targets_indexes(theta: np.ndarray, peak_idx: np.ndarray, df: np.ndarray, classified: dict[str, Any], epsilon: float):
+def _collect_preds_targets_indexes(
+    theta: np.ndarray,
+    peak_idx: np.ndarray,
+    df: np.ndarray,
+    classified: dict[str, Any],
+    epsilon: float,
+):
     detected_angles = theta[peak_idx]
     preds = -df[peak_idx]
 
-    tp_detected = [d for d, _ in classified['TP']]
+    tp_detected = [d for d, _ in classified["TP"]]
     targets = torch.zeros(len(detected_angles), dtype=torch.int)
     remaining = tp_detected.copy()
 
@@ -224,6 +226,7 @@ def _collect_preds_targets_indexes(theta: np.ndarray, peak_idx: np.ndarray, df: 
     indexes_t = torch.zeros_like(targets_t, dtype=torch.long)
     return preds_t, targets_t, indexes_t
 
+
 def precision_at_k(
     k: int,
     *,
@@ -233,9 +236,13 @@ def precision_at_k(
     df: np.ndarray,
     classified: dict[str, Any],
 ):
+    preds, targets, indexes = _collect_preds_targets_indexes(
+        theta, peak_idx, df, classified, epsilon
+    )
+    return RetrievalPrecision(top_k=k)(
+        preds=preds, target=targets, indexes=indexes
+    ).item()
 
-    preds, targets, indexes = _collect_preds_targets_indexes(theta, peak_idx, df, classified, epsilon)
-    return RetrievalPrecision(top_k=k)(preds=preds, target=targets, indexes=indexes).item()
 
 def recall_at_k(
     k: int,
@@ -246,8 +253,11 @@ def recall_at_k(
     df: np.ndarray,
     classified: dict[str, Any],
 ):
-    preds, targets, indexes = _collect_preds_targets_indexes(theta, peak_idx, df, classified, epsilon)
+    preds, targets, indexes = _collect_preds_targets_indexes(
+        theta, peak_idx, df, classified, epsilon
+    )
     return RetrievalRecall(top_k=k)(preds=preds, target=targets, indexes=indexes).item()
+
 
 def calculate_metrics(
     classified_peaks: dict[str, dict[str, Any]],
@@ -403,19 +413,21 @@ def calculate_noise_summary(
     )
     return noise_summary
 
+
 class Pipeline:
     def __init__(
-        self, 
-        angles: list[float], 
-        fig_dir: Path, 
-        tolerances:list[float], 
-        Gamma:list[float]
+        self,
+        angles: list[float],
+        data_dir: Path,
+        fig_dir: Path,
+        tolerances: list[float],
+        Gamma: list[float],
     ):
         self.angles = angles
-        self.data_dir = Path("data")
-        self.fig_dir = Path("figures")
+        self.data_dir = data_dir
+        self.fig_dir = fig_dir
         self.tolerances = tolerances
-        self.Gamma=Gamma
+        self.Gamma = Gamma
 
     @staticmethod
     def _normalize_tolerance_label(tol: Any) -> str:
@@ -452,8 +464,7 @@ class Pipeline:
             if tol is not None
         }
         actual = {
-            self._normalize_tolerance_label(tol)
-            for tol in frame["Tolerance"].unique()
+            self._normalize_tolerance_label(tol) for tol in frame["Tolerance"].unique()
         }
         specials = {"SSF", "Hausdorff"}
         return {v for v in actual if v not in specials} == expected
@@ -462,7 +473,7 @@ class Pipeline:
         self,
         data: list[DistancesModel],
         tolerances: list[float],
-        fixed_box_size:bool,
+        fixed_box_size: bool,
         ssf_result: SSFRunResult,
         haus_dict: dict[float, float],
         config: ConfigModel,
@@ -470,17 +481,16 @@ class Pipeline:
         unfixed: HoneycombPipeline,
         trial: int,
         save_path: Path,
-        add_noise:bool,
+        add_noise: bool,
         kappa: float,
         display_plots: bool,
         save_plots: bool,
         save: bool,
         overwrite: bool,
         offset_for_vec: tuple[int, int] = (5, 0),
-        xlim_for_pers: list[float|None]|None = None,
-        ylim_for_pers: list[float|None]|None = None
+        xlim_for_pers: list[float | None] | None = None,
+        ylim_for_pers: list[float | None] | None = None,
     ) -> pd.DataFrame:
-
         dtheta = np.diff(np.sort(np.asarray(self.angles, dtype=float)))
         m_grid = 0.5 * np.median(dtheta) if dtheta.size else np.inf
 
@@ -495,7 +505,7 @@ class Pipeline:
             "Using threshold of "
             f"{matching_threshold:.4f} from m_grid={m_grid:.4f} and m_gamma={m_gamma:.4f}."
         )
-        
+
         plot_permutation_distances(
             data=data,
             fig_dir=self.fig_dir,
@@ -506,7 +516,7 @@ class Pipeline:
             display_plot=display_plots,
             tolerances=self.tolerances,
             save=save_plots,
-            offset_for_vec=offset_for_vec
+            offset_for_vec=offset_for_vec,
         )
 
         plot_delta_separation_comparison(
@@ -519,7 +529,7 @@ class Pipeline:
             save=save_plots,
             xlim=xlim_for_pers,
             ylim=ylim_for_pers,
-            title=True
+            title=True,
         )
 
         # Classify Peaks and Plot
@@ -531,7 +541,7 @@ class Pipeline:
             kappa=kappa,
             threshold=matching_threshold,
             commensurate_angles=self.Gamma,
-            fixed_box_size=fixed_box_size
+            fixed_box_size=fixed_box_size,
         )
 
         plot_peak_classification(
@@ -540,7 +550,7 @@ class Pipeline:
             config=config,
             tolerances=tolerances,
             display_plot=display_plots,
-            save=save_plots
+            save=save_plots,
         )
 
         # Calculate Metrics
@@ -552,19 +562,12 @@ class Pipeline:
         )
         counts_frame = pd.DataFrame(
             [
-                (tol, v['tp'], v['fp'], v['fn'], len(v['peaks'])) 
+                (tol, v["tp"], v["fp"], v["fn"], len(v["peaks"]))
                 for tol, v in metric_data.items()
             ],
-            columns=["Tolerance", "TP", "FP", "FN", "NumPeaks"]
+            columns=["Tolerance", "TP", "FP", "FN", "NumPeaks"],
         )
         prf1_frame = construct_prf1_frame(metric_data)
-        plot_metrics_bar(
-            prf1_frame=prf1_frame,
-            fig_dir=self.fig_dir,
-            config=config,
-            tolerances=tolerances,
-            save=save_plots
-        )
 
         # Plot P@K and R@K
         print("CALCULATING P@K AND R@K")
@@ -574,7 +577,7 @@ class Pipeline:
             config=config,
             tolerances=tolerances,
             display_plot=display_plots,
-            save=save_plots
+            save=save_plots,
         )
 
         # Noise Summary
@@ -598,38 +601,37 @@ class Pipeline:
         total_dataframe = total_dataframe.sort_values("Tolerance", ascending=True)
         total_dataframe["Noise Level"] = config.noise_level
         total_dataframe["Apply Noise To"] = config.apply_noise_to
-        total_dataframe["Box Size"] = 'fixed' if fixed_box_size else 'unfixed'
+        total_dataframe["Box Size"] = "fixed" if fixed_box_size else "unfixed"
         if add_noise:
-            total_dataframe['Trial'] = trial
+            total_dataframe["Trial"] = trial
 
         if save and (not save_path.exists() or overwrite):
             total_dataframe.to_csv(save_path, index=False)
 
         if display_plots:
-            display(total_dataframe) #type:ignore
+            display(total_dataframe)  # type:ignore
 
         return total_dataframe
-    
-    def _condense_frame(
-        self,
-        frame: pd.DataFrame
-    ) -> pd.DataFrame:
+
+    def _condense_frame(self, frame: pd.DataFrame) -> pd.DataFrame:
         # condense by averaging and standard deviation over trials
         group_cols = ["Tolerance", "Noise Level", "Apply Noise To", "Box Size"]
-        metric_cols = [col for col in frame.columns if col not in group_cols + ['Trial']]
+        metric_cols = [
+            col for col in frame.columns if col not in group_cols + ["Trial"]
+        ]
         condensed_frame = (
             frame.groupby(group_cols, dropna=False)[metric_cols]
-            .agg(['mean', 'std'])
+            .agg(["mean", "std"])
             .stack(0)
             .stack()
             .reset_index()
-            .rename(columns={'level_4': 'Metric', 'level_5': 'Measurement', 0: 'Value'})
+            .rename(columns={"level_4": "Metric", "level_5": "Measurement", 0: "Value"})
         )
         return condensed_frame
 
     def run_pipeline(
-        self, 
-        noise_levels: list[float], 
+        self,
+        noise_levels: list[float],
         apply_noise_to: list[float],
         fixed_box_size: bool,
         sub_tolerances: list[float] | None = None,
@@ -644,8 +646,8 @@ class Pipeline:
         ssf_configs: dict = {},
         number_of_trials: int = 15,
         offset_for_vec: tuple[int, int] = (5, 0),
-        xlim_for_pers: list[float|None]|None = None,
-        ylim_for_pers: list[float|None]|None = None
+        xlim_for_pers: list[float | None] | None = None,
+        ylim_for_pers: list[float | None] | None = None,
     ):
         frames: list[pd.DataFrame] = []
         selected_tolerances = (
@@ -654,6 +656,7 @@ class Pipeline:
         tol_tag = self._tolerance_tag(selected_tolerances)
         for noise_level in noise_levels:
             for ant in apply_noise_to:
+                self.data_dir.mkdir(parents=True, exist_ok=True)
                 num_trials = 1 if noise_level <= 0 or ant <= 0 else number_of_trials
 
                 fix_box_size = "fixed" if fixed_box_size else "unfixed"
@@ -662,14 +665,19 @@ class Pipeline:
 
                 satisfied = 0
                 preloaded_trial_frames: list[pd.DataFrame] = []
-                save_paths:dict[int, Path] = dict()
+                save_paths: dict[int, Path] = dict()
+
+                # instantiate dir and make sure it exists
+                metric_table_dir = self.data_dir / "metric_tables"
+                metric_table_dir.mkdir(parents=True, exist_ok=True)
+
                 for trial in range(num_trials):
                     trial_addifier = f"_trial={trial}" if add_noise else ""
                     save_path = (
-                        self.data_dir / 'metric_tables'
+                        metric_table_dir
                         / f"metric_table_kappa={kappa}_sigma={sigma}{trial_addifier}_tols={tol_tag}_fixboxsize={fix_box_size}.csv"
                         if not add_noise
-                        else self.data_dir / 'metric_tables'
+                        else metric_table_dir
                         / f"metric_table_noise={noise_level}_applyto={ant_tag}_kappa={kappa}_sigma={sigma}{trial_addifier}_tols={tol_tag}_fixboxsize={fix_box_size}.csv"
                     )
                     save_paths[trial] = save_path
@@ -679,9 +687,11 @@ class Pipeline:
                     else:
                         total_dataframe = pd.read_csv(save_path)
                         if display_plots:
-                            display(total_dataframe) #type:ignore
+                            display(total_dataframe)  # type:ignore
                         elif just_data and not overwrite:
-                            if self._frame_matches_requested_tolerances(total_dataframe, selected_tolerances):
+                            if self._frame_matches_requested_tolerances(
+                                total_dataframe, selected_tolerances
+                            ):
                                 print(f"Loading data from {save_path}")
                                 preloaded_trial_frames.append(total_dataframe)
                                 satisfied += 1
@@ -690,7 +700,6 @@ class Pipeline:
                                 f"Found stale tolerance set in {save_path}. "
                                 "Recomputing for requested tolerances."
                             )
-
 
                 if satisfied == num_trials:
                     combined = pd.concat(preloaded_trial_frames, ignore_index=True)
@@ -701,17 +710,20 @@ class Pipeline:
 
                 else:
                     if overwrite:
-                        print(f"Overwriting existing data for tolerances={selected_tolerances}, noise_level={noise_level}, ant={ant}...")
-                    
+                        print(
+                            f"Overwriting existing data for tolerances={selected_tolerances}, noise_level={noise_level}, ant={ant}..."
+                        )
+
                     data, config, fixed, unfixed = collect_honeycomb_across_parameters(
                         self.angles,
                         tolerances=selected_tolerances,
-                        method='graph',
+                        method="graph",
                         noise=noise_level,
                         apply_noise_to=ant,
+                        data_dir=self.data_dir,
                         num_trials=num_trials,
                         verbose=False,
-                        overwrite=overwrite
+                        overwrite=overwrite,
                     )
 
                     selected_size_pipelines = fixed if fixed_box_size else unfixed
@@ -720,8 +732,8 @@ class Pipeline:
                     size_selected_ssf_by_trial = calculate_ssf_across_angles(
                         selected_size_pipelines,
                         config=config,
-                        scale_to_same_size=True, 
-                        **ssf_configs
+                        scale_to_same_size=True,
+                        **ssf_configs,
                     )
                     size_fix_ssf_dict_by_trial = {
                         trial: ssf_scores
@@ -730,14 +742,13 @@ class Pipeline:
 
                     # Compute Hausdorff once
                     size_selected_hausdorff_by_trial = compute_hausdorff_across_angles(
-                        selected_size_pipelines,
-                        scale_to_same_size=True
+                        selected_size_pipelines, scale_to_same_size=True
                     )
                     size_fix_haus_dict_by_trial = {
                         trial: hausdorff_scores
                         for trial, hausdorff_scores in size_selected_hausdorff_by_trial.items()
                     }
-                        
+
                     trial_frames = []
                     for trial, trial_data in data.items():
                         trial_size_fix_ssf = size_fix_ssf_dict_by_trial[trial]
@@ -765,7 +776,7 @@ class Pipeline:
                                 save=save,
                                 offset_for_vec=offset_for_vec,
                                 xlim_for_pers=xlim_for_pers,
-                                ylim_for_pers=ylim_for_pers
+                                ylim_for_pers=ylim_for_pers,
                             )
                         )
 
@@ -774,10 +785,17 @@ class Pipeline:
                         combined = self._condense_frame(combined)
                     frames.append(combined)
 
-                    del data, config, fixed, unfixed, size_selected_ssf_by_trial, size_fix_ssf_dict_by_trial
+                    del (
+                        data,
+                        config,
+                        fixed,
+                        unfixed,
+                        size_selected_ssf_by_trial,
+                        size_fix_ssf_dict_by_trial,
+                    )
                     gc.collect()
 
         if not frames:
             return pd.DataFrame()
-        
+
         return pd.concat(frames, axis=0, ignore_index=True)

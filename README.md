@@ -41,76 +41,132 @@ A minimal environment to execute these notebooks can be installed via `pip insta
 This research was primarily supported by the National Science Foundation Materials Research Science and Engineering Center program through the UT Knoxville Center for Advanced Materials and Manufacturing (DMR-2309083).
 
 <img width="400px" src="https://camm.utk.edu/wp-content/uploads/2025/05/MRSEC-logo_clear-background.png">
-<img width="400px" src="https://camm.utk.edu/wp-content/uploads/2025/05/camm_logo_centered-768x287.png">
 
+<img width="400px" src="https://camm.utk.edu/wp-content/uploads/2025/05/camm_logo_centered-768x287.png">
 
 ### Figures
 
 #### Figure 1a
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/A.pdf" width="400px">
+<img src="./figures/superfigure/A.pdf" width="400px">
 
 #### Figure 1b
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/B1.pdf" width="400px">
+<img src="./figures/superfigure/B1.pdf" width="400px">
 
 #### Figure 1c
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/B2.pdf" width="400px">
+<img src="./figures/superfigure/B2.pdf" width="400px">
 
 #### Figure 1d
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/B3.pdf" width="400px">
+<img src="./figures/superfigure/B3.pdf" width="400px">
 
 #### Figure 1e
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/B4.pdf" width="400px">
+<img src="./figures/superfigure/B4.pdf" width="400px">
 
 #### Figure 1f
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/C1_nolines.pdf" width="400px">
+<img src="./figures/superfigure/C1_nolines.pdf" width="400px">
 
 #### Figure 1g
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/C2_nolines.pdf" width="400px">
+<img src="./figures/superfigure/C2_nolines.pdf" width="400px">
 
 #### Figure 1h
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/C3_nolines.pdf" width="400px">
+<img src="./figures/superfigure/C3_nolines.pdf" width="400px">
 
 #### Figure 1i
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/C4_nolines.pdf" width="400px">
+<img src="./figures/superfigure/C4_nolines.pdf" width="400px">
 
 #### Figure 1j
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/M1.pdf" width="400px">
+<img src="./figures/superfigure/M1.pdf" width="400px">
 
 #### Figure 1k
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/M2.pdf" width="400px">
+<img src="./figures/superfigure/M2.pdf" width="400px">
 
 #### Figure 1l
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/tree/main/figures/superfigure/M3.pdf" width="400px">
+<img src="./figures/superfigure/M3.pdf" width="400px">
 
 #### Figure 2a
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/permutation_distances_graph_subset=(0,1e-05).pdf" width="400px">
+<img src="./figures/permutation_distances/permutation_distances_graph_subset=(0,1e-05).pdf" width="400px">
 
 #### Figure 2b
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/delta-separated-diagrams.pdf" width="400px">
+<img src="./figures/delta-separated-diagrams.pdf" width="400px">
 
 #### Figure 3a
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/peak_classification_graph_subset=(0,1e-05).pdf" width="400px">
+<img src="./figures/peak_classification/peak_classification_graph_subset=(0,1e-05).pdf" width="400px">
 
 #### Figure 3b
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/heatmaps-at-k_graph_subset=(0,1e-05).pdf" width="400px">
+<img src="./figures/heatmaps_at_k/heatmaps-at-k_graph_subset=(0,1e-05).pdf" width="400px">
 
 #### Figure 4a
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/classifcation-counts_graph_subset=(0,1e-05).pdf" width="400px">
+<img src="./figures/classification_counts/classifcation-counts_graph_subset=(0,1e-05).pdf" width="400px">
 
 #### Figure 4b
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/scores.pdf" width="400px">
+<img src="./figures/scores.pdf" width="400px">
 
 #### Figure 5a
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/GP_figs_with_ticks/experimental_lattice.pdf" width="400px">
+<img src="./figures/GP_figs_with_ticks/experimental_lattice.pdf" width="400px">
 
 #### Figure 5b
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/GP_figs_with_ticks/theory_delta5.pdf" width="400px">
+<img src="./figures/GP_figs_with_ticks/theory_delta5.pdf" width="400px">
 
 #### Figure 5c
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/GP_figs_with_ticks/gp_fit_delta5.pdf" width="400px">
+<img src="./figures/GP_figs_with_ticks/gp_fit_delta5.pdf" width="400px">
 
 #### Figure 5d
-<img src="https://github.com/ckovacs2/papers-code-global-topology-framework/figures/GP_figs_with_ticks/transfer-gp-delta5.pdf" width="400px">
+<img src="./figures/GP_figs_with_ticks/transfer-gp-delta5.pdf" width="400px">
+
+#### Figure S1
+<img src="./figures/delta-separation-process_graph.pdf" width="400px">
+
+#### Figure S2
+<img src="https://github.com/ckovacs2/papers-code-global-topology-hexagonal-framework/blob/main/delta-separation-process_graph_noise=1.0e-01_applyto=0.10.pdf" width="400px">
+
+#### Figure S3
+<img src="./figures/delta_separation_comparisons/delta-separation-process_graph_noise=1.0e-01_applyto=1.00.pdf" width="400px">
+
+#### Figure S4
+<img src="./figures/permutation_distances/permutation_distances_graph_full.pdf" width="400px">
+
+#### Figure S5
+<img src="./figures/permutation_distances/permutation_distances_graph_noise=5.0e-02_applyto=0.10_trial=9_full.pdf" width="400px">
+
+#### Figure S6
+<img src="./figures/peak_classification/peak_classification_graph_full.pdf" width="400px">
+
+#### Figure S7
+<img src="./figures/heatmaps_at_k/heatmaps-at-k_graph_full.pdf" width="400px">
+
+#### Figure S8
+<img src="./figures/all_scores.pdf" width="400px">
+
+#### Figure S9
+<img src="./figures/GP_figs/theory_delta1.pdf" width="400px">
+
+<img src="./figures/GP_figs/theory_delta2.pdf" width="400px">
+
+<img src="./figures/GP_figs/theory_delta3.pdf" width="400px">
+
+<img src="./figures/GP_figs/theory_delta4.pdf" width="400px">
+
+<img src="./figures/GP_figs/theory_delta4.pdf" width="400px">
+
+<img src="./figures/GP_figs/gp_fit_delta1.pdf" width="400px">
+
+<img src="./figures/GP_figs/gp_fit_delta2.pdf" width="400px">
+
+<img src="./figures/GP_figs/gp_fit_delta3.pdf" width="400px">
+
+<img src="./figures/GP_figs/gp_fit_delta4.pdf" width="400px">
+
+<img src="./figures/GP_figs/gp_fit_delta5.pdf" width="400px">
+
+<img src="./figures/GP_figs/transfer-gp-delta1.pdf" width="400px">
+
+<img src="./figures/GP_figs/transfer-gp-delta2.pdf" width="400px">
+
+<img src="./figures/GP_figs/transfer-gp-delta3.pdf" width="400px">
+
+<img src="./figures/GP_figs/transfer-gp-delta4.pdf" width="400px">
+
+<img src="./figures/GP_figs/transfer-gp-delta5.pdf" width="400px">
+
 
 This figure is released under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and can be freely copied, redistributed and remixed.
 

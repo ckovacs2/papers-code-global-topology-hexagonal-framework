@@ -13,7 +13,7 @@ from delta_separation import DeltaSeparation
 
 
 class DFTDataCollection:
-    def __init__(self) -> None:
+    def __init__(self, data_dir: str) -> None:
         self.reference_energy = {
             2.875895: -14757.13,
             3.149657: -12304.78,
@@ -24,12 +24,12 @@ class DFTDataCollection:
         }
         self.max_energy_fluctuation = 10
 
-        self.data_dir = Path("data")
+        self.data_dir = Path(data_dir)
         self._directories = self._define_data_directories()
 
     def _define_data_directories(self) -> list[tuple[int, Path]]:
         """Return sorted list of (int_id, path) tuples for subdirectories."""
-        data_path = Path("data/IVDW4_all_twisted")
+        data_path = "/lustre/isaac24/proj/UTK0235/dataset/TMD/IVDW_4/more_twisted/IVDW4_all_twisted"
         directories = sorted(
             [
                 (
@@ -45,7 +45,7 @@ class DFTDataCollection:
         )
         return directories
 
-    def _compute_time_and_space_taken(self, path: Path) -> tuple[float, int | None, int | None]:
+    def _compute_time_and_space_taken(self, path: Path) -> tuple[float, int, int]:
         """Extract CPU time, cores, and memory from OUTCAR."""
         outcar_path = path / "OUTCAR"
         cpu_sums, cores, memory = 0.0, None, None
@@ -97,7 +97,9 @@ class DFTDataCollection:
                     break
 
             coords = [
-                list(map(float, line.split()[4:-1])) for line in lines[26:] if line.strip()
+                list(map(float, line.split()[4:-1]))
+                for line in lines[26:]
+                if line.strip()
             ]
             cif_data[key] = np.array(coords).reshape(-1, 3)[:, :2]
 
@@ -231,14 +233,16 @@ class DFTDataCollection:
 class EnergyStructToHexDist(DFTDataCollection):
     def __init__(
         self,
-        delta: float | list[float] | None = None,
+        data_dir: Path,
+        delta: float | list[float] = None,
         min_max: Literal["minimum", "maximum"] = "minimum",
         extra_data_dir: str = "extra_twisted_data",
         space_and_time: bool = False,
         sep_method: Literal["naive", "graph"] = "naive",
     ):
         # initialize parent class
-        super().__init__()
+        super().__init__(data_dir)
+        self.data_dir = Path(data_dir) if isinstance(data_dir, str) else data_dir
         self.delta_separation = DeltaSeparation(method=sep_method)
 
         # collect all required data (fills self.coords, self.energies, self.cif_totals, etc.)
@@ -258,20 +262,17 @@ class EnergyStructToHexDist(DFTDataCollection):
         reference_struct = np.array(reference_struct).reshape(-1, 2)
         return reference_struct
 
-    def _calculate_persistence(self, struct: np.ndarray, delta: float|None = None):
+    def _calculate_persistence(self, struct: np.ndarray, delta: float | None = None):
         pers = ripser_to_gd(
             ripser_parallel(struct, maxdim=1, n_threads=-1)["dgms"], dim=1
-        )
-        if isinstance(pers, np.ndarray):
-            pers = pers.reshape(-1, 2)
+        ).reshape(-1, 2)
 
         if delta is not None:
             pers = self.delta_separation.collect(pers, delta=delta)
-
         return pers
 
     def _calculate_persistence_distance(
-        self, delta: float | None = None
+        self, delta: float = None
     ) -> dict[int, dict[str, str | float]]:
         data_dir_path = self.data_dir / f"{self.min_max}_distances"
         data_dir_path.mkdir(exist_ok=True)

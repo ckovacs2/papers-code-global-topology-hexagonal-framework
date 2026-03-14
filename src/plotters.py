@@ -14,6 +14,7 @@ from matplotlib import colormaps
 import matplotlib.patches as mpatches
 from matplotlib.axes import Axes
 from matplotlib.colors import Colormap
+import matplotlib.font_manager as fm
 
 import os
 from typing import Callable
@@ -21,25 +22,24 @@ from typing import Callable
 from moire_functions import HoneycombPipeline
 from delta_separation import DeltaSeparation
 from models import ConfigModel, DistancesModel
-import matplotlib.font_manager as fm
-
 
 # Path to your downloaded fonts folder
-font_dir = './fonts' 
+font_dir = "./fonts"
 
 # 1. Register every .ttf file in that folder with Matplotlib
 for font_file in os.listdir(font_dir):
-    if font_file.endswith('.ttf'):
+    if font_file.endswith(".ttf"):
         fm.fontManager.addfont(os.path.join(font_dir, font_file))
 
 plt.style.use("./styles/sans.mplstyle")
 
 fs_x, fs_y = 3.4039, 2.10373
 
+
 def format_delta(v):
     if v == "SSF":
         return r"$\Delta S(\theta)$"
-    elif v == 'Hausdorff':
+    elif v == "Hausdorff":
         return r"$H(\theta)$"
     elif v == "0":
         return r"$F_0(\theta)$"
@@ -55,16 +55,18 @@ def format_delta(v):
             exp = int(float(s))
     return rf"$F_{{10^{{{exp}}}}}(\theta)$"
 
+
 def make_dir(fig_dir: Path, name: str) -> Path:
     plot_dir = fig_dir / name
     plot_dir.mkdir(parents=True, exist_ok=True)
     return plot_dir
 
+
 def _norm_tol(v: Any) -> str:
     if v is None:
         return ""
     if isinstance(v, str):
-        if v == "SSF" or v == 'Hausdorff':
+        if v == "SSF" or v == "Hausdorff":
             return v
         if v == "0":
             return "0"
@@ -86,12 +88,8 @@ def addifier(
     add_noise = config.noise_level > 0 and config.apply_noise_to > 0
     method = "_graph" if config.sep_method == "graph" else ""
     noise = f"_noise={config.noise_level:.1e}" if add_noise else ""
-    applynoise = (
-        f"_applyto={config.apply_noise_to:.2f}" if add_noise else ""
-    )
-    trial_str = (
-        f"_trial={config.trial}" if config.trial > 0 and add_noise else ""
-    )
+    applynoise = f"_applyto={config.apply_noise_to:.2f}" if add_noise else ""
+    trial_str = f"_trial={config.trial}" if config.trial > 0 and add_noise else ""
     subset = ""
     if data_tolerances is not None and tolerances is not None:
         special_keys = {"FFT", "SSF", "Hausdorff"}
@@ -101,9 +99,7 @@ def addifier(
             if v is not None and v not in special_keys
         ]
         tol_vals = [
-            _norm_tol(v)
-            for v in tolerances
-            if v is not None and v not in special_keys
+            _norm_tol(v) for v in tolerances if v is not None and v not in special_keys
         ]
         if data_vals and tol_vals:
             if not set(data_vals) <= set(tol_vals):
@@ -115,27 +111,35 @@ def addifier(
                     "data_tolerances contains more unique values than tolerances."
                 )
             if len(set(data_vals)) < len(set(tol_vals)):
+
                 def _fmt_tol(v: Any) -> str:
                     return v if isinstance(v, str) else f"{v:g}"
+
                 subset_vals = ",".join(_fmt_tol(v) for v in data_vals)
                 subset = f"_subset=({subset_vals})"
             else:
                 subset = "_full"
-              
+
     return f"{method}{noise}{applynoise}{trial_str}{subset}"
+
 
 def hex_basis(L, alpha=0.0):
     a1 = L * np.array([np.cos(alpha), np.sin(alpha)])
-    a2 = L * np.array([np.cos(alpha + np.pi/3), np.sin(alpha + np.pi/3)])
+    a2 = L * np.array([np.cos(alpha + np.pi / 3), np.sin(alpha + np.pi / 3)])
     return a1, a2
 
+
 class PersistencePlotter:
-    def __init__(self, persistence: np.ndarray, max_intervals=1000000, delta:float=1e-2):
+    def __init__(
+        self, persistence: np.ndarray, max_intervals=1000000, delta: float = 1e-2
+    ):
         self.max_intervals = max_intervals
         self.persistence_array = persistence
-        self.persistence, self.min_birth, self.max_death = self._sanitize_persistence(persistence)
+        self.persistence, self.min_birth, self.max_death = self._sanitize_persistence(
+            persistence
+        )
 
-    def _sanitize_persistence(self, persistence:np.ndarray):
+    def _sanitize_persistence(self, persistence: np.ndarray):
         try:
             persistence, _ = self._format_handler(persistence)
             persistence = self._limit_to_max_intervals(
@@ -144,9 +148,9 @@ class PersistencePlotter:
             min_birth, max_death = self._min_birth_max_death(persistence, 0)
         except IndexError:
             min_birth, max_death = 0.0, 1.0
-        
+
         return persistence, min_birth, max_death
-    
+
     def _min_birth_max_death(self, persistence, band=0.0):
         # Look for minimum birth date and maximum death date for plot optimisation
         max_death = 0
@@ -166,22 +170,21 @@ class PersistencePlotter:
             max_death = max_death + 1.0
         return (min_birth, max_death)
 
-    def _limit_to_max_intervals(self, persistence: np.ndarray, key:Callable | None = None) -> np.ndarray:
+    def _limit_to_max_intervals(
+        self, persistence: np.ndarray, key: Callable | None = None
+    ) -> np.ndarray:
         if self.max_intervals <= 0 or len(persistence) <= self.max_intervals:
             return persistence
-        
+
         import warnings
+
         warnings.warn(
             "There are %s intervals given as input, whereas max_intervals is set to %s."
             % (len(persistence), self.max_intervals)
         )
         # Sort by life time, then takes only the max_intervals elements
         return np.array(
-            sorted(
-                persistence.tolist(), 
-                key=key, 
-                reverse=True
-            )[:self.max_intervals]
+            sorted(persistence.tolist(), key=key, reverse=True)[: self.max_intervals]
         )
 
     def _format_handler(self, a: np.ndarray) -> tuple[np.ndarray, int]:
@@ -192,7 +195,9 @@ class PersistencePlotter:
 
         def _is_birth_death_pair(x: Any) -> bool:
             try:
-                return len(x) == 2 and _is_scalar_number(x[0]) and _is_scalar_number(x[1])
+                return (
+                    len(x) == 2 and _is_scalar_number(x[0]) and _is_scalar_number(x[1])
+                )
             except (TypeError, IndexError):
                 return False
 
@@ -228,13 +233,13 @@ class PersistencePlotter:
             except (TypeError, IndexError):
                 return a_obj, 0
         return np.asarray(pers, dtype=object), 2
-    
+
     def _kde(
         self,
         axes: Axes,
         bounds,
-        dimension:int|None = None,
-        cmap_for_density:str = 'hot_r'
+        dimension: int | None = None,
+        cmap_for_density: str = "hot_r",
     ):
         x_min, x_max, y_min, y_max = bounds
         persistence_dim = np.array(
@@ -248,7 +253,9 @@ class PersistencePlotter:
             return axes
         persistence_dim = persistence_dim[np.isfinite(persistence_dim[:, 1])]
         persistence_dim = np.array(
-            self._limit_to_max_intervals(persistence_dim, key=lambda life_time: life_time[1] - life_time[0])
+            self._limit_to_max_intervals(
+                persistence_dim, key=lambda life_time: life_time[1] - life_time[0]
+            )
         )
         if persistence_dim.shape[0] < 2:
             return axes
@@ -266,7 +273,9 @@ class PersistencePlotter:
         ]
         zi = k(np.vstack([xi.ravel(), yi.ravel()]))
         axes.pcolormesh(
-            xi, yi, zi.reshape(xi.shape),
+            xi,
+            yi,
+            zi.reshape(xi.shape),
             cmap=cmap_for_density,
             shading="auto",
             zorder=0,
@@ -274,40 +283,46 @@ class PersistencePlotter:
         return axes
 
     def delta_separation_mechanism(
-        self, 
-        axes: Axes, 
-        tol:float, 
-        inf_delta=0.1, 
-        color:str="tab:orange", 
-        title:bool=True, 
-        marker_edge_color="#F0F0F0FF", 
-        marker_edge_width:float = 0.1,
-        marker_size:float = 10,
-        zoom_region:list[float] | None = None,
-        inset_loc:str = 'upper right',
-        mark_inset_loc:list[int] = [2, 4],
-        xlim:list[float|None]|None=None, 
-        ylim:list[float|None]|None=None
+        self,
+        axes: Axes,
+        tol: float,
+        inf_delta=0.1,
+        color: str = "tab:orange",
+        title: bool = True,
+        marker_edge_color="#F0F0F0FF",
+        marker_edge_width: float = 0.1,
+        marker_size: float = 10,
+        zoom_region: list[float] | None = None,
+        inset_loc: str = "upper right",
+        mark_inset_loc: list[int] = [2, 4],
+        xlim: list[float | None] | None = None,
+        ylim: list[float | None] | None = None,
     ) -> Axes:
-        
         ds = DeltaSeparation()
         S = ds.collect(self.persistence_array, tol)
-      
+
         delta = (self.max_death - self.min_birth) * inf_delta
         infinity = self.max_death + delta
         axis_end = self.max_death + delta / 2
         axis_start = self.min_birth - delta
 
         lims = [[axis_start, axis_end], [axis_start, axis_end]]
-        
+
         dist = squareform(pdist(self.persistence_array))
         edges = np.argwhere((dist <= tol) & (dist > 0))
-        segments = np.stack([self.persistence_array[edges[:, 0]], self.persistence_array[edges[:, 1]]], axis=1)
+        segments = np.stack(
+            [self.persistence_array[edges[:, 0]], self.persistence_array[edges[:, 1]]],
+            axis=1,
+        )
 
         # Plot adjacency network
         lc = LineCollection(
-            segments, colors="lightgray", linewidths=0.5, alpha=0.4, zorder=1 # type: ignore
-        )  
+            segments,
+            colors="lightgray",
+            linewidths=0.5,
+            alpha=0.4,
+            zorder=1,  # type: ignore
+        )
         axes.add_collection(lc)
 
         axes.scatter(
@@ -332,46 +347,57 @@ class PersistencePlotter:
         axes.legend(loc="lower right")
 
         if xlim is None:
-          xlim = [axis_start, axis_end]
+            xlim = [axis_start, axis_end]
         if ylim is None:
-          ylim = [axis_start, infinity + delta/2]
+            ylim = [axis_start, infinity + delta / 2]
 
         axes.set_xlim(*xlim)
         axes.set_ylim(*ylim)
         axes.plot(lims[0], lims[1], "-", color="black", lw=1)
         axes.add_patch(
             mpatches.Polygon(
-                [[axis_start, axis_start], [axis_end, axis_start], [axis_end, axis_end]],
+                [
+                    [axis_start, axis_start],
+                    [axis_end, axis_start],
+                    [axis_end, axis_end],
+                ],
                 fill=True,
                 color="lightgrey",
             )
         )
 
         if zoom_region is None:
-          x_std, y_std = self.persistence_array[:, 0].std(), self.persistence_array[:, 1].std()
-          stds = min(x_std, y_std)
-          zoom_region = [1 - stds, 1 + stds, 1 - stds, 1 + stds]
-          
+            x_std, y_std = (
+                self.persistence_array[:, 0].std(),
+                self.persistence_array[:, 1].std(),
+            )
+            stds = min(x_std, y_std)
+            zoom_region = [1 - stds, 1 + stds, 1 - stds, 1 + stds]
+
         inset_ax = inset_axes(axes, width="40%", height="40%", loc=inset_loc)
         lc_zoom = LineCollection(
-            segments, colors="lightgray", linewidths=0.5, alpha=0.4, zorder=1 # type: ignore
-        )  
+            segments,
+            colors="lightgray",
+            linewidths=0.5,
+            alpha=0.4,
+            zorder=1,  # type: ignore
+        )
         inset_ax.add_collection(lc_zoom)
         inset_ax.scatter(
-            self.persistence_array[:, 0], 
-            self.persistence_array[:, 1], 
-            s=marker_size, 
-            color="gray", 
-            alpha=0.6, 
-            zorder=2, 
+            self.persistence_array[:, 0],
+            self.persistence_array[:, 1],
+            s=marker_size,
+            color="gray",
+            alpha=0.6,
+            zorder=2,
         )
         inset_ax.scatter(
             S[:, 0],
             S[:, 1],
-            s=marker_size, 
-            color=color, 
+            s=marker_size,
+            color=color,
             edgecolor=marker_edge_color,
-            lw=marker_edge_width, 
+            lw=marker_edge_width,
             label="Kept",
             zorder=3,
         )
@@ -381,19 +407,30 @@ class PersistencePlotter:
             color="lightgrey",
         )
         inset_ax.add_patch(triangle)
-        inset_ax.plot(lims[0], lims[1], "-", color="black", lw=1, alpha=0.7, zorder = 1)
+        inset_ax.plot(lims[0], lims[1], "-", color="black", lw=1, alpha=0.7, zorder=1)
         inset_ax.set_xlim(zoom_region[0], zoom_region[1])
         inset_ax.set_ylim(zoom_region[2], zoom_region[3])
         inset_ax.set_xticks([])
         inset_ax.set_yticks([])
-        inset_ax.set_aspect('equal')
+        inset_ax.set_aspect("equal")
 
-        mark_inset(axes, inset_ax, loc1=mark_inset_loc[0], loc2=mark_inset_loc[1], fc="none", ec="gray", lw=1)
+        mark_inset(
+            axes,
+            inset_ax,
+            loc1=mark_inset_loc[0],
+            loc2=mark_inset_loc[1],
+            fc="none",
+            ec="gray",
+            lw=1,
+        )
 
         formatted_tol = format_delta(tol)
         axes.set_title(
-            (r"$\delta$" + f"-Separation Mechanism ({formatted_tol})\nMultiplicity: {len(S)}" 
-             if title else ""
+            (
+                r"$\delta$"
+                + f"-Separation Mechanism ({formatted_tol})\nMultiplicity: {len(S)}"
+                if title
+                else ""
             )
         )
         return axes
@@ -403,33 +440,37 @@ class PersistencePlotter:
         axes: Axes,
         alpha=0.6,
         inf_delta=0.1,
-        colormap:Colormap|list[str]|list[tuple[float, float, float]]|None = None,
-        marker_size:float = 1,
-        add_density:bool = False,
-        add_points:bool = True,
-        cmap_for_density:str = 'hot_r',
-        marker_edge_width:float|None=0.1,
-        marker_edge_color:str|None=None,
-        title:bool=False,
-        xlim:list[float|None]|None=None, 
-        ylim:list[float|None]|None=None,
+        colormap: Colormap | list[str] | list[tuple[float, float, float]] | None = None,
+        marker_size: float = 1,
+        add_density: bool = False,
+        add_points: bool = True,
+        cmap_for_density: str = "hot_r",
+        marker_edge_width: float | None = 0.1,
+        marker_edge_color: str | None = None,
+        title: bool = False,
+        xlim: list[float | None] | None = None,
+        ylim: list[float | None] | None = None,
     ) -> Axes:
-    
-        assert add_density or add_points, "At least one of add_density or add_points must be True."
+        assert add_density or add_points, (
+            "At least one of add_density or add_points must be True."
+        )
 
         delta = (self.max_death - self.min_birth) * inf_delta
         infinity = self.max_death + delta
         axis_end = self.max_death + delta / 2
         axis_start = self.min_birth - delta
 
-        if colormap is None: 
-            colormap = plt.cm.get_cmap('Set1')
+        if colormap is None:
+            colormap = plt.cm.get_cmap("Set1")
 
         # add density
         axes.plot([axis_start, axis_end], [axis_start, axis_end], color="k")
 
         x = [birth for (_, (birth, _)) in self.persistence]
-        y = [death if death != float("inf") else infinity for (_, (_, death)) in self.persistence]
+        y = [
+            death if death != float("inf") else infinity
+            for (_, (_, death)) in self.persistence
+        ]
 
         if add_points:
             if isinstance(colormap, list):
@@ -438,18 +479,33 @@ class PersistencePlotter:
                 c = [colormap(dim) for (dim, _) in self.persistence]
 
             axes.scatter(
-              x, y, 
-              alpha=alpha, facecolor=c, s=marker_size,
-              edgecolor=(marker_edge_color if marker_edge_color is not None else c), 
-              lw=(min(marker_size/10, 0.01) if marker_edge_width is None else marker_edge_width), 
-              zorder=2
+                x,
+                y,
+                alpha=alpha,
+                facecolor=c,
+                s=marker_size,
+                edgecolor=(marker_edge_color if marker_edge_color is not None else c),
+                lw=(
+                    min(marker_size / 10, 0.01)
+                    if marker_edge_width is None
+                    else marker_edge_width
+                ),
+                zorder=2,
             )
 
         if float("inf") in (death for (dim, (birth, death)) in self.persistence):
             # infinity line and text
-            axes.plot([axis_start, axis_end], [infinity, infinity], color="k", alpha=alpha, zorder = 1)
+            axes.plot(
+                [axis_start, axis_end],
+                [infinity, infinity],
+                color="k",
+                alpha=alpha,
+                zorder=1,
+            )
             yt = axes.get_yticks()
-            yt = yt[np.where(yt < axis_end)]  # to avoid plotting ticklabel higher than infinity
+            yt = yt[
+                np.where(yt < axis_end)
+            ]  # to avoid plotting ticklabel higher than infinity
             yt = np.append(yt, infinity)
             ytl = ["%.3f" % e for e in yt]  # to avoid float precision error
             ytl[-1] = r"$+\infty$"
@@ -458,33 +514,40 @@ class PersistencePlotter:
 
         axes.set_xlabel("Birth")
         axes.set_ylabel("Death")
-        axes.set_title("" if not title else f"Persistence Diagram: Multiplicity {len(x)}")
+        axes.set_title(
+            "" if not title else f"Persistence Diagram: Multiplicity {len(x)}"
+        )
 
         # Ends plot on infinity value and starts a little bit before min_birth
         if add_density:
             bounds = [axis_start, axis_end, axis_start, infinity + delta / 2]
             axes = self._kde(
-                axes=axes, 
-                bounds=bounds, 
+                axes=axes,
+                bounds=bounds,
                 cmap_for_density=cmap_for_density,
             )
         if xlim is None:
-          xlim = [axis_start, axis_end]
+            xlim = [axis_start, axis_end]
         if ylim is None:
-          ylim = [axis_start, infinity + delta/2]
-          
+            ylim = [axis_start, infinity + delta / 2]
+
         axes.set_xlim(*xlim)
         axes.set_ylim(*ylim)
 
         axes.add_patch(
             mpatches.Polygon(
-                [[axis_start, axis_start], [axis_end, axis_start], [axis_end, axis_end]],
+                [
+                    [axis_start, axis_start],
+                    [axis_end, axis_start],
+                    [axis_end, axis_end],
+                ],
                 fill=True,
                 color="lightgrey",
             )
         )
 
         return axes
+
 
 def plot_permutation_distances(
     data: list[DistancesModel],
@@ -496,26 +559,41 @@ def plot_permutation_distances(
     tolerances: list[float],
     display_plot: bool = False,
     offset_for_vec: tuple[float, float] = (5, 0),
-    save: bool = True
+    save: bool = True,
 ) -> None:
-    def supercell_vector(L, phi=np.pi/6):
-      return L * np.array([np.cos(phi), np.sin(phi)])
-      
+    def supercell_vector(L, phi=np.pi / 6):
+        return L * np.array([np.cos(phi), np.sin(phi)])
+
     def draw_L_vector(ax, origin, Lvec, label, color):
-      ax.arrow(origin[0], origin[1],
-               Lvec[0], Lvec[1],
-               head_width=0.05*np.linalg.norm(Lvec),
-               length_includes_head=True,
-               color=color, lw=1)
-  
-      ax.text(origin[0] + Lvec[0] + offset_for_vec[0],
-              origin[1] + Lvec[1] + offset_for_vec[1],
-              label,
-              ha="center", va="center")
+        ax.arrow(
+            origin[0],
+            origin[1],
+            Lvec[0],
+            Lvec[1],
+            head_width=0.05 * np.linalg.norm(Lvec),
+            length_includes_head=True,
+            color=color,
+            lw=1,
+        )
+
+        ax.text(
+            origin[0] + Lvec[0] + offset_for_vec[0],
+            origin[1] + Lvec[1] + offset_for_vec[1],
+            label,
+            ha="center",
+            va="center",
+        )
 
     Gamma_array: np.ndarray = np.asarray(Gamma)
-  
-    fig, ax = plt.subplots(2, 2, figsize=(2 * fs_x, 2* fs_y), sharey="col", sharex="col", constrained_layout=True)
+
+    fig, ax = plt.subplots(
+        2,
+        2,
+        figsize=(2 * fs_x, 2 * fs_y),
+        sharey="col",
+        sharex="col",
+        constrained_layout=True,
+    )
 
     ### DO FOR THE FIXED BOXSIZE ###
     normal_x, normal_y = list(data[0].fixed.keys()), list(data[0].fixed.values())
@@ -541,7 +619,7 @@ def plot_permutation_distances(
         sep_x, sep_y = list(dat.fixed.keys()), list(dat.fixed.values())
         if sep_x_fixed is None:
             sep_x_fixed = sep_x
-            
+
         ax[0, 1].plot(
             sep_x,
             sep_y,
@@ -580,9 +658,9 @@ def plot_permutation_distances(
             label=f"{dat.tol:.0e}",
             zorder=2,
             color=(
-              colors[tolerances.index(dat.tol) - 1] 
-              if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors) 
-              else colors[0]
+                colors[tolerances.index(dat.tol) - 1]
+                if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
+                else colors[0]
             ),
         )
         unfixed_maxes.append(max(sep_y))
@@ -620,9 +698,9 @@ def plot_permutation_distances(
     ax[1, 1].set_aspect("auto")
     handles, labels = ax[1, 1].get_legend_handles_labels()
     ax[1, 1].legend(
-      loc="upper right",
-      handles = handles, 
-      labels = [f"{format_delta(label)}" for label in labels]
+        loc="upper right",
+        handles=handles,
+        labels=[f"{format_delta(label)}" for label in labels],
     )
 
     unfixed_xlim = sep_x_unfixed if sep_x_unfixed is not None else normal_x_unfixed
@@ -635,37 +713,33 @@ def plot_permutation_distances(
     ####### ADD inset for unfixed box curve for noise level=0
     xlim = (1.5, 2.15)
     ylim = (3.7, 4.7)
-    inset_pos = [0.4, 0.5, 0.4*xlim[1]/xlim[0] * 0.5, 0.5*ylim[1]/ylim[0] * 0.5]
+    inset_pos = [0.4, 0.5, 0.4 * xlim[1] / xlim[0] * 0.5, 0.5 * ylim[1] / ylim[0] * 0.5]
     if config.noise_level == 0:
         unfixed_zoom_ax = ax[1, 1].inset_axes(
-            inset_pos,
-            xlim = xlim,
-            ylim = ylim,
-            yticklabels=[]
+            inset_pos, xlim=xlim, ylim=ylim, yticklabels=[]
         )
-        
+
         dat = data[-1]
         sep_x, sep_y = list(dat.unfixed.keys()), list(dat.unfixed.values())
         sep_x, sep_y = np.array(sep_x), np.array(sep_y)
         if sep_x_unfixed is None:
             sep_x_unfixed = sep_x
-            
+
         unfixed_zoom_ax.plot(
             sep_x,
             sep_y,
             label=f"{dat.tol:.0e}",
             zorder=2,
-            color=colors[
-                tolerances.index(dat.tol) - 1] 
-                if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors) 
-                else colors[0],
+            color=colors[tolerances.index(dat.tol) - 1]
+            if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
+            else colors[0],
             lw=2,
         )
         unfixed_zoom_ax.set_xlim(xlim[0], xlim[1])
         unfixed_zoom_ax.set_ylim(ylim[0], ylim[1])
-        
+
         unfixed_zoom_ax.vlines(
-            x=Gamma_array[(Gamma_array >=xlim[0]) & (Gamma_array <= xlim[1])],
+            x=Gamma_array[(Gamma_array >= xlim[0]) & (Gamma_array <= xlim[1])],
             ymin=ylim[0],
             ymax=ylim[1],
             color="grey",
@@ -674,12 +748,12 @@ def plot_permutation_distances(
             alpha=0.7,
         )
         mark_inset(
-          ax[1,1],      # parent axes
-          unfixed_zoom_ax,         # inset axes
-          loc1=2,        # upper right corner of inset
-          loc2=4,        # lower left corner of inset
-          fc="none",
-          ec="gray",
+            ax[1, 1],  # parent axes
+            unfixed_zoom_ax,  # inset axes
+            loc1=2,  # upper right corner of inset
+            loc2=4,  # lower left corner of inset
+            fc="none",
+            ec="gray",
         )
 
     ###### ADD MOIRE INSETS INTO THE FIXED STANDARD PERSISTANCE DIAGRAM CURVES
@@ -690,61 +764,92 @@ def plot_permutation_distances(
     # fixed moire inset (bottom-right of first-column fixed panel)
     fixed_moire_ax = ax[0, 0].inset_axes(
         (0.3, 0.01, 0.8, 0.8),
-        xlim = (fixed_moire[:, 0].min()-2, fixed_moire[:, 0].max()+2),
-        ylim = (fixed_moire[:, 1].min()-2, fixed_moire[:, 1].max()+2),
-        xticklabels = [],
-        yticklabels = []
+        xlim=(fixed_moire[:, 0].min() - 2, fixed_moire[:, 0].max() + 2),
+        ylim=(fixed_moire[:, 1].min() - 2, fixed_moire[:, 1].max() + 2),
+        xticklabels=[],
+        yticklabels=[],
     )
-    fixed_moire_ax.scatter(fixed_moire[:, 0], fixed_moire[:, 1], s=0.4, facecolor='black', edgecolor='black', lw=0)
+    fixed_moire_ax.scatter(
+        fixed_moire[:, 0],
+        fixed_moire[:, 1],
+        s=0.4,
+        facecolor="black",
+        edgecolor="black",
+        lw=0,
+    )
     fixed_moire_ax.set_aspect("equal")
-    fixed_moire_ax.axis('off')
-    
+    fixed_moire_ax.axis("off")
+
     fixed_origin = np.mean(fixed_moire, axis=0)
-    L_fixed = 1/(2 * np.sin(np.deg2rad(0.85)/2))
-    L_unfixed = 1/(2 * np.sin(np.deg2rad(5)/2))
-    fixed_L_vec = supercell_vector(L_fixed)   # adjust to your storage
-    draw_L_vector(fixed_moire_ax, (0, fixed_moire[:, 1].min()), fixed_L_vec, r"$\mathbf{L}_1$", color='green')
+    L_fixed = 1 / (2 * np.sin(np.deg2rad(0.85) / 2))
+    L_unfixed = 1 / (2 * np.sin(np.deg2rad(5) / 2))
+    fixed_L_vec = supercell_vector(L_fixed)  # adjust to your storage
+    draw_L_vector(
+        fixed_moire_ax,
+        (0, fixed_moire[:, 1].min()),
+        fixed_L_vec,
+        r"$\mathbf{L}_1$",
+        color="green",
+    )
 
     starting_pos = np.array([0, fixed_moire[:, 1].min()]) + fixed_L_vec
-    rotated_vec = np.array([[np.cos(np.pi/3), -np.sin(np.pi/3)], [np.sin(np.pi/3), np.cos(np.pi/3)]]).reshape(2, 2) @ fixed_L_vec.reshape(-1, 1)
-    draw_L_vector(fixed_moire_ax, starting_pos, rotated_vec.ravel(), r"$\mathbf{L}_2$", color='blue')
+    rotated_vec = np.array(
+        [
+            [np.cos(np.pi / 3), -np.sin(np.pi / 3)],
+            [np.sin(np.pi / 3), np.cos(np.pi / 3)],
+        ]
+    ).reshape(2, 2) @ fixed_L_vec.reshape(-1, 1)
+    draw_L_vector(
+        fixed_moire_ax,
+        starting_pos,
+        rotated_vec.ravel(),
+        r"$\mathbf{L}_2$",
+        color="blue",
+    )
 
     # variable moire inset (top-right of first-column variable panel)
     unfixed_moire_ax = ax[1, 0].inset_axes(
         (0.3, 0.2, 0.8, 0.8),
-        xlim = (fixed_moire[:, 0].min(), fixed_moire[:, 0].max()),
-        ylim = (fixed_moire[:, 1].min(), fixed_moire[:, 1].max()),
-        xticklabels = [],
-        yticklabels = []
+        xlim=(fixed_moire[:, 0].min(), fixed_moire[:, 0].max()),
+        ylim=(fixed_moire[:, 1].min(), fixed_moire[:, 1].max()),
+        xticklabels=[],
+        yticklabels=[],
     )
-    unfixed_moire_ax.set_facecolor('white')
+    unfixed_moire_ax.set_facecolor("white")
     unfixed_moire_ax.set_alpha(1.0)
     unfixed_moire_ax.patch.set_visible(True)
     unfixed_moire_ax.set_zorder(10)
-    unfixed_moire_ax.scatter(unfixed_moire[:, 0], unfixed_moire[:, 1], s=0.7, facecolor='black', edgecolor='black', lw=0)
+    unfixed_moire_ax.scatter(
+        unfixed_moire[:, 0],
+        unfixed_moire[:, 1],
+        s=0.7,
+        facecolor="black",
+        edgecolor="black",
+        lw=0,
+    )
     unfixed_moire_ax.set_aspect("equal")
     unfixed_origin = np.mean(unfixed_moire, axis=0)
-    unfixed_moire_ax.axis('off')
-    
-    xmin, xmax = unfixed_moire[:,0].min(), unfixed_moire[:,0].max()
-    ymin, ymax = unfixed_moire[:,1].min(), unfixed_moire[:,1].max()
-    
-    cx = 0.5*(xmin + xmax)
-    cy = 0.5*(ymin + ymax)
-    
-    box_size = 0.15*(xmax - xmin)
-    
+    unfixed_moire_ax.axis("off")
+
+    xmin, xmax = unfixed_moire[:, 0].min(), unfixed_moire[:, 0].max()
+    ymin, ymax = unfixed_moire[:, 1].min(), unfixed_moire[:, 1].max()
+
+    cx = 0.5 * (xmin + xmax)
+    cy = 0.5 * (ymin + ymax)
+
+    box_size = 0.15 * (xmax - xmin)
+
     x0, x1 = cx - box_size, cx + box_size
     y0, y1 = cy - box_size, cy + box_size
 
     axins = inset_axes(unfixed_moire_ax, width="30%", height="30%", loc="lower right")
     mask = (
-        (unfixed_moire[:,0] >= x0) &
-        (unfixed_moire[:,0] <= x1) &
-        (unfixed_moire[:,1] >= y0) &
-        (unfixed_moire[:,1] <= y1)
+        (unfixed_moire[:, 0] >= x0)
+        & (unfixed_moire[:, 0] <= x1)
+        & (unfixed_moire[:, 1] >= y0)
+        & (unfixed_moire[:, 1] <= y1)
     )
-    axins.scatter(unfixed_moire[mask,0], unfixed_moire[mask,1], s=1,color="black")
+    axins.scatter(unfixed_moire[mask, 0], unfixed_moire[mask, 1], s=1, color="black")
     axins.set_xlim(x0, x1)
     axins.set_ylim(y0, y1)
     axins.set_aspect("equal")
@@ -756,17 +861,17 @@ def plot_permutation_distances(
     axins.set_yticks([])
 
     mark_inset(
-      unfixed_moire_ax,      # parent axes
-      axins,         # inset axes
-      loc1=1,        # upper right corner of inset
-      loc2=3,        # lower left corner of inset
-      fc="none",
-      ec="gray",
-      lw=1.0
+        unfixed_moire_ax,  # parent axes
+        axins,  # inset axes
+        loc1=1,  # upper right corner of inset
+        loc2=3,  # lower left corner of inset
+        fc="none",
+        ec="gray",
+        lw=1.0,
     )
 
     file_path = (
-        make_dir(fig_dir, "permutation_distances") 
+        make_dir(fig_dir, "permutation_distances")
         / f"permutation_distances{addifier(config, data_tolerances=[d.tol for d in data if d.tol is not None], tolerances=tolerances)}.pdf"
     )
     print(f"Saving to file: {file_path}")
@@ -778,11 +883,14 @@ def plot_permutation_distances(
     unfixed_moire_ax.patch.set_alpha(1.0)
     axins.patch.set_facecolor("white")
     axins.patch.set_alpha(1.0)
-    if save: 
+    if save:
         print(f"Saving the plot to {file_path}")
         fig.savefig(file_path, transparent=False)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()
+
 
 def plot_delta_separation_comparison(
     data: list[DistancesModel],
@@ -791,12 +899,11 @@ def plot_delta_separation_comparison(
     config: ConfigModel,
     fig_dir: Path,
     display_plot: bool = False,
-    save:bool=True,
-    xlim: list[float|None]|None = None,
-    ylim: list[float|None]|None = None,
-    title: bool = False
+    save: bool = True,
+    xlim: list[float | None] | None = None,
+    ylim: list[float | None] | None = None,
+    title: bool = False,
 ):
-
     data_index = None
     for i, dat in enumerate(data):
         if dat.tol == delta:
@@ -806,7 +913,7 @@ def plot_delta_separation_comparison(
         print(f"delta {delta} not found in data.")
         return None
 
-    fig, ax = plt.subplots(1, 2, figsize = (2*fs_x, fs_y), constrained_layout=True)
+    fig, ax = plt.subplots(1, 2, figsize=(2 * fs_x, fs_y), constrained_layout=True)
 
     D = data[data_index].fixed_diagrams[angle]
     plotter = PersistencePlotter(D)
@@ -819,34 +926,34 @@ def plot_delta_separation_comparison(
         marker_size=5,
         xlim=xlim,
         ylim=ylim,
-        title=title
+        title=title,
     )
 
     # plot delta separation mechanism
     ax[1] = plotter.delta_separation_mechanism(
-        ax[1],
-        tol=delta,
-        marker_size=5,
-        xlim=xlim,
-        ylim=ylim
+        ax[1], tol=delta, marker_size=5, xlim=xlim, ylim=ylim
     )
 
     filename = f"delta-separation-process{addifier(config=config)}.pdf"
-    file_path = (
-        make_dir(fig_dir, "delta_separation_comparisons")
-        / filename
-    )
-    if save: 
+    file_path = make_dir(fig_dir, "delta_separation_comparisons") / filename
+    if save:
         print(f"Saving the plot to {file_path}")
         fig.savefig(file_path)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()
 
-def plot_peak_classification(classified_peaks, fig_dir, config, tolerances, display_plot:bool=False, save:bool=True):
-    data_keys = [k for k in classified_peaks.keys() if k != "SSF" and k != "Hausdorff"]
-    ordered_keys = [
-        k for k in ("SSF", "Hausdorff") if k in classified_peaks
-    ] + [
+
+def plot_peak_classification(
+    classified_peaks,
+    fig_dir,
+    config,
+    tolerances,
+    display_plot: bool = False,
+    save: bool = True,
+):
+    ordered_keys = [k for k in ("SSF", "Hausdorff") if k in classified_peaks] + [
         k for k in classified_peaks.keys() if k != "SSF" and k != "Hausdorff"
     ]
     plot_items = [(k, classified_peaks[k]) for k in ordered_keys]
@@ -855,17 +962,17 @@ def plot_peak_classification(classified_peaks, fig_dir, config, tolerances, disp
     ncols = 4
 
     nrows = 1 if n_plots <= ncols else int(np.ceil(n_plots / ncols).item())
-    figsize = (2 * fs_x, 2*fs_y if nrows != 1 else fs_y)
-    
+    figsize = (2 * fs_x, 2 * fs_y if nrows != 1 else fs_y)
+
     fig, ax = plt.subplots(
         nrows=nrows,
         ncols=ncols,
         figsize=figsize,
         sharex=True,
         sharey=True,
-        constrained_layout=True
+        constrained_layout=True,
     )
-    ax = np.atleast_1d(ax).flatten()    
+    ax = np.atleast_1d(ax).flatten()
     x_min, x_max = None, None
     for _, dat in plot_items:
         theta_vals = dat["theta"]
@@ -880,34 +987,48 @@ def plot_peak_classification(classified_peaks, fig_dir, config, tolerances, disp
         classified = dat["classified"]
         theta_vals = dat["theta"]
         peaks = dat["peaks"]
-        
+
         # Extract angles properly
         tp_angles = [tp[0] for tp in classified["TP"]] if classified["TP"] else []
         fp_angles = classified["FP"]
         fn_angles = classified["FN"]
-        
+
         # Scatter plots
         if tp_angles:
             tp_vals = np.interp(tp_angles, theta_vals, peaks["s"])
             ax[j].scatter(
-                tp_angles, tp_vals, color="green",
-                marker="o", label="TP", zorder=3,
+                tp_angles,
+                tp_vals,
+                color="green",
+                marker="o",
+                label="TP",
+                zorder=3,
             )
         if fp_angles:
             fp_vals = np.interp(fp_angles, theta_vals, peaks["s"])
             ax[j].scatter(
-                fp_angles, fp_vals, color="red",
-                marker="s", label="FP", zorder=4,
+                fp_angles,
+                fp_vals,
+                color="red",
+                marker="s",
+                label="FP",
+                zorder=4,
             )
         if fn_angles:
             fn_vals = np.interp(fn_angles, theta_vals, peaks["s"])
             ax[j].scatter(
-                fn_angles, fn_vals, color="blue",
-                marker="x", label="FN", zorder=3,
+                fn_angles,
+                fn_vals,
+                color="blue",
+                marker="x",
+                label="FN",
+                zorder=3,
             )
-        
+
         # Threshold line
-        ax[j].axhline(y=peaks["tau"], color="gray", linestyle="--", label = r"$\tau_d(\kappa)$")
+        ax[j].axhline(
+            y=peaks["tau"], color="gray", linestyle="--", label=r"$\tau_d(\kappa)$"
+        )
         ax[j].set_title(f"{format_delta(tol)}")
         if j >= (nrows - 1) * ncols:
             ax[j].set_xlabel("")
@@ -917,41 +1038,56 @@ def plot_peak_classification(classified_peaks, fig_dir, config, tolerances, disp
 
         ax[j].set_yscale("log")
         if j == 0:
-            ax[j].legend(ncols=2, frameon=True, loc='upper right', facecolor='white', edgecolor='black', fancybox=True)
+            ax[j].legend(
+                ncols=2,
+                frameon=True,
+                loc="upper right",
+                facecolor="white",
+                edgecolor="black",
+                fancybox=True,
+            )
         ax[j].grid(True)
         ax[j].set_ylim(1e-2, 1e4)
-    
+
     if x_min is not None and x_max is not None:
         for axis in ax:
             axis.set_xlim(x_min, x_max)
 
     # Hide unused subplots
-    for idx in range(n_plots, len(ax)): ax[idx].axis('off')
+    for idx in range(n_plots, len(ax)):
+        ax[idx].axis("off")
 
     fig.supxlabel("Twist Angle (in degrees)")
-    
+
     # Save figure
     file_path = (
-        make_dir(fig_dir, "peak_classification") 
+        make_dir(fig_dir, "peak_classification")
         / f"peak_classification{addifier(config, data_tolerances=[k for k in classified_peaks.keys() if k != 'FFT'], tolerances=tolerances)}.pdf"
     )
-    if save: 
+    if save:
         print(f"Saving the plot to {file_path}")
         fig.savefig(file_path)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()
+
 
 def plot_metrics_bar(
-    prf1_frame: pd.DataFrame, 
-    fig_dir: Path, 
-    config: ConfigModel, 
+    prf1_frame: pd.DataFrame,
+    fig_dir: Path,
+    config: ConfigModel,
     tolerances: list[float],
     display_plot: bool = False,
-    save: bool = True
+    save: bool = True,
 ):
     _, ax = plt.subplots(1, 1)
 
-    data_vals = [_norm_tol(v) for v in prf1_frame["Tolerance"].unique() if v is not None and v != "FFT"]
+    data_vals = [
+        _norm_tol(v)
+        for v in prf1_frame["Tolerance"].unique()
+        if v is not None and v != "FFT"
+    ]
     tol_vals = [_norm_tol(v) for v in tolerances if v is not None and v != "FFT"]
     include_fft = len(set(data_vals)) < len(set(tol_vals))
 
@@ -983,15 +1119,15 @@ def plot_metrics_bar(
     g.grid(zorder=1)
 
     filename = f"accuracy-metrics{addifier(config, data_tolerances=list(prf1_frame['Tolerance'].unique()), tolerances=tolerances)}.pdf"
-    file_path = (
-        make_dir(fig_dir, "accuracy_metrics") 
-        / filename
-    )
-    if save: 
+    file_path = make_dir(fig_dir, "accuracy_metrics") / filename
+    if save:
         print(f"Saving the plot to {file_path}")
         plt.savefig(file_path)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()
+
 
 def plot_patk_ratk(
     metric_data: dict[str, dict[str, Any]],
@@ -999,9 +1135,9 @@ def plot_patk_ratk(
     config: ConfigModel,
     tolerances: list[Any],
     display_plot: bool = False,
-    save:bool=True
+    save: bool = True,
 ):
-    def _run_once(metric_data: dict[str, dict[str, Any]], key:str) -> pd.DataFrame:
+    def _run_once(metric_data: dict[str, dict[str, Any]], key: str) -> pd.DataFrame:
         atk_frame = pd.DataFrame(
             [
                 (tol, k, atk)
@@ -1012,7 +1148,8 @@ def plot_patk_ratk(
         )
         if not include_ssf_and_haus:
             atk_frame = atk_frame[
-                (atk_frame["Tolerance"] != "SSF") & (atk_frame["Tolerance"] != "Hausdorff")
+                (atk_frame["Tolerance"] != "SSF")
+                & (atk_frame["Tolerance"] != "Hausdorff")
             ].reset_index(drop=True)
 
         pivoted_atk = atk_frame.pivot_table(index="K", columns="Tolerance", values=key)
@@ -1029,9 +1166,16 @@ def plot_patk_ratk(
         pivoted_atk.columns = [f"{format_delta(v)}" for v in pivoted_atk.columns]
         return pivoted_atk
 
-
-    data_vals = [_norm_tol(v) for v in metric_data.keys() if v is not None and v != "SSF" and v != "Hausdorff"]
-    tol_vals = [_norm_tol(v) for v in tolerances if v is not None and v != "SSF" and v != "Hausdorff"]
+    data_vals = [
+        _norm_tol(v)
+        for v in metric_data.keys()
+        if v is not None and v != "SSF" and v != "Hausdorff"
+    ]
+    tol_vals = [
+        _norm_tol(v)
+        for v in tolerances
+        if v is not None and v != "SSF" and v != "Hausdorff"
+    ]
     requested_special = {v for v in ("SSF", "Hausdorff") if v in tolerances}
     available_special = {v for v in ("SSF", "Hausdorff") if v in metric_data}
     include_ssf_and_haus = (len(set(data_vals)) < len(set(tol_vals))) or bool(
@@ -1045,7 +1189,9 @@ def plot_patk_ratk(
     ratk_frame = _run_once(metric_data, "R@K")
 
     colormap = "RdYlGn"
-    _, ax = plt.subplots(2, 1, figsize=(2*fs_x, 2 * fs_y), sharex=True, constrained_layout=True)
+    _, ax = plt.subplots(
+        2, 1, figsize=(2 * fs_x, 2 * fs_y), sharex=True, constrained_layout=True
+    )
     subset_values = np.linspace(0, len(patk_frame) - 1, 8).astype(int)
     ratk_subset = ratk_frame.iloc[subset_values, :].T
     patk_subset = patk_frame.iloc[subset_values, :].T
@@ -1104,23 +1250,23 @@ def plot_patk_ratk(
     g.set_xlabel(r"$K$")
 
     filename = f"heatmaps-at-k{addifier(config, data_tolerances=list(metric_data.keys()), tolerances=tolerances)}.pdf"
-    file_path = (
-        make_dir(fig_dir, "heatmaps_at_k")
-        / filename
-    )
-    if save: 
+    file_path = make_dir(fig_dir, "heatmaps_at_k") / filename
+    if save:
         print(f"Saving the plot to {file_path}")
         plt.savefig(file_path)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()
+
 
 def plot_noise_summary(
-    noise_summary: pd.DataFrame, 
-    fig_dir: Path, 
-    config: ConfigModel, 
+    noise_summary: pd.DataFrame,
+    fig_dir: Path,
+    config: ConfigModel,
     tolerances: list[Any],
     display_plot: bool = False,
-    save:bool=True
+    save: bool = True,
 ):
     # Reshape long form
     noise_sum_temp = noise_summary[noise_summary["Tolerance"] != "FFT"]
@@ -1168,9 +1314,7 @@ def plot_noise_summary(
     ax2.yaxis.set_major_locator(MaxNLocator(nbins=5, prune=None))
 
     xticks = x
-    ax1.set_xticks(
-        xticks, [f"{format_delta(v)}" for v in noise_sum_temp["Tolerance"]]
-    )
+    ax1.set_xticks(xticks, [f"{format_delta(v)}" for v in noise_sum_temp["Tolerance"]])
 
     # Legends: combine handles
     handles, labels = [], []
@@ -1182,12 +1326,11 @@ def plot_noise_summary(
     ax1.grid()
 
     filename = f"noise-metrics{addifier(config, data_tolerances=list(noise_summary['Tolerance'].unique()), tolerances=tolerances)}.pdf"
-    file_path = (
-        make_dir(fig_dir, "noise_metrics") 
-        / filename
-    )
-    if save: 
+    file_path = make_dir(fig_dir, "noise_metrics") / filename
+    if save:
         print(f"Saving the plot to {file_path}")
         plt.savefig(file_path)
-    if display_plot: plt.show()
-    else: plt.close()
+    if display_plot:
+        plt.show()
+    else:
+        plt.close()

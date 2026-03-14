@@ -37,8 +37,7 @@ def gd_to_np(dgm, dim: int = 1, remove_inf: bool = False) -> np.ndarray:
 
 
 def ripser_to_gd(
-    data: list[tuple[float,...]], 
-    dim: int | None = None
+    data, dim: int | None = None
 ) -> np.ndarray | list[tuple[int, tuple[float, float]]]:
     """
     Convert Ripser output to Gudhi-like (dim, (birth, death)) format.
