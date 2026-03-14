@@ -46,126 +46,84 @@ This research was primarily supported by the National Science Foundation Materia
 
 ### Figures
 
-#### Figure 1a
-<img src="./figures/superfigure/A.pdf" width="400px">
+#### [Figure 1a]("./figures/superfigure/A.pdf")
 
-#### Figure 1b
-<img src="./figures/superfigure/B1.pdf" width="400px">
+#### [Figure 1b]("./figures/superfigure/B1.pdf")
 
-#### Figure 1c
-<img src="./figures/superfigure/B2.pdf" width="400px">
+#### [Figure 1c]("./figures/superfigure/B2.pdf")
 
-#### Figure 1d
-<img src="./figures/superfigure/B3.pdf" width="400px">
+#### [Figure 1d]("./figures/superfigure/B3.pdf")
 
-#### Figure 1e
-<img src="./figures/superfigure/B4.pdf" width="400px">
+#### [Figure 1e]("./figures/superfigure/B4.pdf")
 
-#### Figure 1f
-<img src="./figures/superfigure/C1_nolines.pdf" width="400px">
+#### [Figure 1f]("./figures/superfigure/C1_nolines.pdf")
 
-#### Figure 1g
-<img src="./figures/superfigure/C2_nolines.pdf" width="400px">
+#### [Figure 1g]("./figures/superfigure/C2_nolines.pdf")
 
-#### Figure 1h
-<img src="./figures/superfigure/C3_nolines.pdf" width="400px">
+#### [Figure 1h]("./figures/superfigure/C3_nolines.pdf")
 
-#### Figure 1i
-<img src="./figures/superfigure/C4_nolines.pdf" width="400px">
+#### [Figure 1i]("./figures/superfigure/C4_nolines.pdf")
 
-#### Figure 1j
-<img src="./figures/superfigure/M1.pdf" width="400px">
+#### [Figure 1j]("./figures/superfigure/M1.pdf")
 
-#### Figure 1k
-<img src="./figures/superfigure/M2.pdf" width="400px">
+#### [Figure 1k]("./figures/superfigure/M2.pdf")
 
-#### Figure 1l
-<img src="./figures/superfigure/M3.pdf" width="400px">
+#### [Figure 1l]("./figures/superfigure/M3.pdf")
 
-#### Figure 2a
-<img src="./figures/permutation_distances/permutation_distances_graph_subset=(0,1e-05).pdf" width="400px">
+#### [Figure 2a]("./figures/permutation_distances/permutation_distances_graph_subset=(0,1e-05).pdf")
 
-#### Figure 2b
-<img src="./figures/delta-separated-diagrams.pdf" width="400px">
+#### [Figure 2b]("./figures/delta-separated-diagrams.pdf")
 
-#### Figure 3a
-<img src="./figures/peak_classification/peak_classification_graph_subset=(0,1e-05).pdf" width="400px">
+#### [Figure 3a]("./figures/peak_classification/peak_classification_graph_subset=(0,1e-05).pdf")
 
-#### Figure 3b
-<img src="./figures/heatmaps_at_k/heatmaps-at-k_graph_subset=(0,1e-05).pdf" width="400px">
+#### [Figure 3b]("./figures/heatmaps_at_k/heatmaps-at-k_graph_subset=(0,1e-05).pdf")
 
-#### Figure 4a
-<img src="./figures/classification_counts/classifcation-counts_graph_subset=(0,1e-05).pdf" width="400px">
+#### [Figure 4a]("./figures/classification_counts/classifcation-counts_graph_subset=(0,1e-05).pdf")
 
-#### Figure 4b
-<img src="./figures/scores.pdf" width="400px">
+#### [Figure 4b]("./figures/scores.pdf")
 
-#### Figure 5a
-<img src="./figures/GP_figs_with_ticks/experimental_lattice.pdf" width="400px">
+#### [Figure 5a]("./figures/GP_figs_with_ticks/experimental_lattice.pdf")
 
-#### Figure 5b
-<img src="./figures/GP_figs_with_ticks/theory_delta5.pdf" width="400px">
+#### [Figure 5b]("./figures/GP_figs_with_ticks/theory_delta5.pdf")
 
-#### Figure 5c
-<img src="./figures/GP_figs_with_ticks/gp_fit_delta5.pdf" width="400px">
+#### [Figure 5c]("./figures/GP_figs_with_ticks/gp_fit_delta5.pdf")
 
-#### Figure 5d
-<img src="./figures/GP_figs_with_ticks/transfer-gp-delta5.pdf" width="400px">
+#### [Figure 5d]("./figures/GP_figs_with_ticks/transfer-gp-delta5.pdf")
 
-#### Figure S1
-<img src="./figures/delta-separation-process_graph.pdf" width="400px">
+#### [Figure S1]("./figures/delta-separation-process_graph.pdf")
 
-#### Figure S2
-<img src="https://github.com/ckovacs2/papers-code-global-topology-hexagonal-framework/blob/main/delta-separation-process_graph_noise=1.0e-01_applyto=0.10.pdf" width="400px">
+#### [Figure S2]("./figures/delta_separation_comparisons/delta-separation-process_graph_noise=1.0e-01_applyto=0.10.pdf")
 
-#### Figure S3
-<img src="./figures/delta_separation_comparisons/delta-separation-process_graph_noise=1.0e-01_applyto=1.00.pdf" width="400px">
+#### [Figure S3]("./figures/delta_separation_comparisons/delta-separation-process_graph_noise=1.0e-01_applyto=1.00.pdf")
 
-#### Figure S4
-<img src="./figures/permutation_distances/permutation_distances_graph_full.pdf" width="400px">
+#### [Figure S4]("./figures/permutation_distances/permutation_distances_graph_full.pdf")
 
-#### Figure S5
-<img src="./figures/permutation_distances/permutation_distances_graph_noise=5.0e-02_applyto=0.10_trial=9_full.pdf" width="400px">
+#### [Figure S5]("./figures/permutation_distances/permutation_distances_graph_noise=5.0e-02_applyto=0.10_trial=9_full.pdf")
 
-#### Figure S6
-<img src="./figures/peak_classification/peak_classification_graph_full.pdf" width="400px">
+#### [Figure S6]("./figures/peak_classification/peak_classification_graph_full.pdf")
 
-#### Figure S7
-<img src="./figures/heatmaps_at_k/heatmaps-at-k_graph_full.pdf" width="400px">
+#### [Figure S7]("./figures/heatmaps_at_k/heatmaps-at-k_graph_full.pdf")
 
-#### Figure S8
-<img src="./figures/all_scores.pdf" width="400px">
+#### [Figure S8]("./figures/all_scores.pdf")
 
 #### Figure S9
-<img src="./figures/GP_figs/theory_delta1.pdf" width="400px">
+[Theory1]("./figures/GP_figs/theory_delta1.pdf")
+[Theory2]("./figures/GP_figs/theory_delta2.pdf")
+[Theory3]("./figures/GP_figs/theory_delta3.pdf")
+[Theory4]("./figures/GP_figs/theory_delta4.pdf")
+[Theory5]("./figures/GP_figs/theory_delta5.pdf")
 
-<img src="./figures/GP_figs/theory_delta2.pdf" width="400px">
+[Fit1]("./figures/GP_figs/gp_fit_delta1.pdf")
+[Fit2]("./figures/GP_figs/gp_fit_delta2.pdf")
+[Fit3]("./figures/GP_figs/gp_fit_delta3.pdf")
+[Fit4]("./figures/GP_figs/gp_fit_delta4.pdf")
+[Fit1]("./figures/GP_figs/gp_fit_delta5.pdf")
 
-<img src="./figures/GP_figs/theory_delta3.pdf" width="400px">
-
-<img src="./figures/GP_figs/theory_delta4.pdf" width="400px">
-
-<img src="./figures/GP_figs/theory_delta4.pdf" width="400px">
-
-<img src="./figures/GP_figs/gp_fit_delta1.pdf" width="400px">
-
-<img src="./figures/GP_figs/gp_fit_delta2.pdf" width="400px">
-
-<img src="./figures/GP_figs/gp_fit_delta3.pdf" width="400px">
-
-<img src="./figures/GP_figs/gp_fit_delta4.pdf" width="400px">
-
-<img src="./figures/GP_figs/gp_fit_delta5.pdf" width="400px">
-
-<img src="./figures/GP_figs/transfer-gp-delta1.pdf" width="400px">
-
-<img src="./figures/GP_figs/transfer-gp-delta2.pdf" width="400px">
-
-<img src="./figures/GP_figs/transfer-gp-delta3.pdf" width="400px">
-
-<img src="./figures/GP_figs/transfer-gp-delta4.pdf" width="400px">
-
-<img src="./figures/GP_figs/transfer-gp-delta5.pdf" width="400px">
+[Transfer1]("./figures/GP_figs/transfer-gp-delta1.pdf")
+[Transfer2]("./figures/GP_figs/transfer-gp-delta2.pdf")
+[Transfer3]("./figures/GP_figs/transfer-gp-delta3.pdf")
+[Transfer4]("./figures/GP_figs/transfer-gp-delta4.pdf")
+[Transfer5]("./figures/GP_figs/transfer-gp-delta5.pdf")
 
 
 This figure is released under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and can be freely copied, redistributed and remixed.
