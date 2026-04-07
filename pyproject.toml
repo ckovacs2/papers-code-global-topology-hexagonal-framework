@@ -1,5 +1,5 @@
 [project]
-name = "global-topology-framework"
+name = "papers-code-global-topology-hexagonal-framework"
 version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.11"

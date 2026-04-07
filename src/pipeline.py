@@ -270,13 +270,13 @@ def calculate_metrics(
         peaks = dat["peaks"]
         classified = dat["classified"]
 
-        scores = get_scores(peaks["keep_idx"], peaks["df"])
+        scores = get_scores(peaks.keep_idx, peaks.df)
         ks = range(1, len(commensurate_angles) + 1)
         p_at_k = {
             k: precision_at_k(
                 theta=theta,
-                peak_idx=peaks["keep_idx"],
-                df=peaks["df"],
+                peak_idx=peaks.keep_idx,
+                df=peaks.df,
                 k=k,
                 epsilon=threshold,
                 classified=classified,
@@ -286,8 +286,8 @@ def calculate_metrics(
         r_at_k = {
             k: recall_at_k(
                 theta=theta,
-                peak_idx=peaks["keep_idx"],
-                df=peaks["df"],
+                peak_idx=peaks.keep_idx,
+                df=peaks.df,
                 k=k,
                 epsilon=threshold,
                 classified=classified,
@@ -296,8 +296,8 @@ def calculate_metrics(
         }
 
         metric_data[tol] = {
-            "df": peaks["df"],
-            "peaks": peaks["keep_idx"],
+            "df": peaks.df,
+            "peaks": peaks.keep_idx,
             "scores": scores,
             "tp": classified["TP_Counts"],
             "fp": classified["FP_Counts"],
@@ -506,6 +506,39 @@ class Pipeline:
             f"{matching_threshold:.4f} from m_grid={m_grid:.4f} and m_gamma={m_gamma:.4f}."
         )
 
+        # Classify peaks before generating downstream metrics and plots.
+        print("CLASSIFYING PEAKS")
+        classified_peaks = classify_peaks(
+            data=data,
+            ssf_result=ssf_result,
+            haus_dict=haus_dict,
+            kappa=kappa,
+            threshold=matching_threshold,
+            commensurate_angles=self.Gamma,
+            fixed_box_size=fixed_box_size,
+        )
+
+        # Calculate Metrics
+        print("CALCULATING METRICS")
+        metric_data = calculate_metrics(
+            classified_peaks=classified_peaks,
+            commensurate_angles=self.Gamma,
+            threshold=matching_threshold,
+        )
+        counts_frame = pd.DataFrame(
+            [
+                (tol, v["tp"], v["fp"], v["fn"], len(v["peaks"]))
+                for tol, v in metric_data.items()
+            ],
+            columns=["Tolerance", "TP", "FP", "FN", "NumPeaks"],
+        )
+        prf1_frame = construct_prf1_frame(metric_data)
+
+        # Noise Summary
+        print("CALCULATING NOISE SUMMARY")
+        noise_summary = calculate_noise_summary(metric_data=metric_data, kappa=kappa)
+
+        # Generate plots together so the plotting stage is kept in one place.
         plot_permutation_distances(
             data=data,
             fig_dir=self.fig_dir,
@@ -532,18 +565,6 @@ class Pipeline:
             title=True,
         )
 
-        # Classify Peaks and Plot
-        print("CLASSIFYING PEAKS")
-        classified_peaks = classify_peaks(
-            data=data,
-            ssf_result=ssf_result,
-            haus_dict=haus_dict,
-            kappa=kappa,
-            threshold=matching_threshold,
-            commensurate_angles=self.Gamma,
-            fixed_box_size=fixed_box_size,
-        )
-
         plot_peak_classification(
             classified_peaks=classified_peaks,
             fig_dir=self.fig_dir,
@@ -553,23 +574,6 @@ class Pipeline:
             save=save_plots,
         )
 
-        # Calculate Metrics
-        print("CALCULATING METRICS")
-        metric_data = calculate_metrics(
-            classified_peaks=classified_peaks,
-            commensurate_angles=self.Gamma,
-            threshold=matching_threshold,
-        )
-        counts_frame = pd.DataFrame(
-            [
-                (tol, v["tp"], v["fp"], v["fn"], len(v["peaks"]))
-                for tol, v in metric_data.items()
-            ],
-            columns=["Tolerance", "TP", "FP", "FN", "NumPeaks"],
-        )
-        prf1_frame = construct_prf1_frame(metric_data)
-
-        # Plot P@K and R@K
         print("CALCULATING P@K AND R@K")
         plot_patk_ratk(
             metric_data=metric_data,
@@ -579,10 +583,6 @@ class Pipeline:
             display_plot=display_plots,
             save=save_plots,
         )
-
-        # Noise Summary
-        print("CALCULATING NOISE SUMMARY")
-        noise_summary = calculate_noise_summary(metric_data=metric_data, kappa=kappa)
 
         # Combine PRF1 and Noise Summary for output
         melted_noise_summary = noise_summary[["Tolerance", "SNR"]].melt(

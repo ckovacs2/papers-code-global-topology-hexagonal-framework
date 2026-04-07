@@ -35,7 +35,6 @@ plt.style.use("./styles/sans.mplstyle")
 
 fs_x, fs_y = 3.4039, 2.10373
 
-
 def format_delta(v):
     if v == "SSF":
         return r"$\Delta S(\theta)$"
@@ -341,7 +340,7 @@ class PersistencePlotter:
             color=color,
             edgecolor=marker_edge_color,
             lw=marker_edge_width,
-            label="Kept",
+            label="Accepted",
             zorder=3,
         )
         axes.legend(loc="lower right")
@@ -561,6 +560,13 @@ def plot_permutation_distances(
     offset_for_vec: tuple[float, float] = (5, 0),
     save: bool = True,
 ) -> None:
+    def should_save_subfigures() -> bool:
+        if config.noise_level != 0:
+            return False
+
+        delta_levels = {_norm_tol(dat.tol) for dat in data if dat.tol is not None}
+        return delta_levels == {"0", "1e-05"}
+
     def supercell_vector(L, phi=np.pi / 6):
         return L * np.array([np.cos(phi), np.sin(phi)])
 
@@ -584,31 +590,41 @@ def plot_permutation_distances(
             va="center",
         )
 
+    def build_subplot_figure(
+        draw_fn: Callable[[Axes], list[Axes]],
+        file_path: Path,
+        transparent_main_axis: bool = False,
+    ) -> None:
+        subfig, subax = plt.subplots(figsize=(fs_x, fs_y), constrained_layout=True)
+        opaque_axes = draw_fn(subax)
+
+        print(f"Saving subplot to {file_path}")
+        if not transparent_main_axis:
+            subfig.savefig(file_path)
+        else:
+            subfig.patch.set_alpha(0.0)
+            for axis in subfig.axes:
+                axis.patch.set_alpha(0.0)
+            for axis in opaque_axes:
+                axis.patch.set_facecolor("white")
+                axis.patch.set_alpha(1.0)
+                axis.patch.set_visible(True)
+            subfig.savefig(file_path, transparent=False)
+
+        plt.close(subfig)
+
     Gamma_array: np.ndarray = np.asarray(Gamma)
-
-    fig, ax = plt.subplots(
-        2,
-        2,
-        figsize=(2 * fs_x, 2 * fs_y),
-        sharey="col",
-        sharex="col",
-        constrained_layout=True,
-    )
-
-    ### DO FOR THE FIXED BOXSIZE ###
     normal_x, normal_y = list(data[0].fixed.keys()), list(data[0].fixed.values())
-    ax[0, 0].plot(normal_x, normal_y, color="black", zorder=2)
-    ax[0, 0].yaxis.set_major_locator(MaxNLocator(nbins=5))
-    ax[0, 0].set_ylabel("Fixed Boxsize")
-    ax[0, 0].set_xlim(min(normal_x), max(normal_x))
-    ax[0, 0].grid()
+    normal_x_unfixed = list(data[0].unfixed.keys())
+    normal_y_unfixed = list(data[0].unfixed.values())
 
     cmap = colormaps["jet"]
     colors = cmap(np.linspace(0.1, 0.9, max(1, len(tolerances[1:]))))
+
+    fixed_series: list[tuple[list[float], list[float], str, Any]] = []
     fixed_maxes, fixed_mins = [], []
     sep_x_fixed = None
     for dat in data[1:]:
-        # get the index that dat["tol"] would be in tolerances to grab appropriate color
         if dat.tol not in tolerances:
             continue
 
@@ -619,50 +635,23 @@ def plot_permutation_distances(
         sep_x, sep_y = list(dat.fixed.keys()), list(dat.fixed.values())
         if sep_x_fixed is None:
             sep_x_fixed = sep_x
-
-        ax[0, 1].plot(
-            sep_x,
-            sep_y,
-            label=f"{dat.tol:.0e}",
-            zorder=2,
-            color=colors[ind],
-        )
+        fixed_series.append((sep_x, sep_y, f"{dat.tol:.0e}", colors[ind]))
         fixed_maxes.append(max(sep_y))
         fixed_mins.append(min(sep_y))
 
-    ax[0, 1].set_aspect("auto")
-    fixed_xlim = sep_x_fixed if sep_x_fixed is not None else normal_x
-    ax[0, 1].set_xlim(min(fixed_xlim), max(fixed_xlim))
-
-    ### DO FOR UNFIXED BOX SIZE ###
-    normal_x_unfixed, normal_y_unfixed = (
-        list(data[0].unfixed.keys()),
-        list(data[0].unfixed.values()),
-    )
-    ax[1, 0].plot(normal_x_unfixed, normal_y_unfixed, color="black", zorder=2)
-    ax[1, 0].yaxis.set_major_locator(MaxNLocator(nbins=5))
-    ax[1, 0].set_ylabel("Variable Boxsize")
-    ax[1, 0].set_xlim(min(normal_x_unfixed), max(normal_x_unfixed))
-    ax[1, 0].set_xlabel("Twist Angle (in degrees)")
-    ax[1, 0].grid()
-
+    unfixed_series: list[tuple[list[float], list[float], str, Any]] = []
     unfixed_maxes, unfixed_mins = [], []
     sep_x_unfixed = None
     for dat in data[1:]:
         sep_x, sep_y = list(dat.unfixed.keys()), list(dat.unfixed.values())
         if sep_x_unfixed is None:
             sep_x_unfixed = sep_x
-        ax[1, 1].plot(
-            sep_x,
-            sep_y,
-            label=f"{dat.tol:.0e}",
-            zorder=2,
-            color=(
-                colors[tolerances.index(dat.tol) - 1]
-                if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
-                else colors[0]
-            ),
+        color = (
+            colors[tolerances.index(dat.tol) - 1]
+            if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
+            else colors[0]
         )
+        unfixed_series.append((sep_x, sep_y, f"{dat.tol:.0e}", color))
         unfixed_maxes.append(max(sep_y))
         unfixed_mins.append(min(sep_y))
 
@@ -673,219 +662,281 @@ def plot_permutation_distances(
         unfixed_maxes = [max(normal_y_unfixed)]
         unfixed_mins = [min(normal_y_unfixed)]
 
+    fixed_xlim = sep_x_fixed if sep_x_fixed is not None else normal_x
+    unfixed_xlim = sep_x_unfixed if sep_x_unfixed is not None else normal_x_unfixed
+    boxsize_xmin = min(min(normal_x), min(normal_x_unfixed))
+    boxsize_xmax = max(max(normal_x), max(normal_x_unfixed))
+    boxsize_ymin = min(min(normal_y), min(normal_y_unfixed))
+    boxsize_ymax = max(max(normal_y), max(normal_y_unfixed))
     maxes = max(max(unfixed_maxes), max(fixed_maxes)) + 0.1
     mins = min(min(unfixed_mins), min(fixed_mins)) - 0.1
 
-    ax[1, 1].vlines(
-        x=Gamma_array,
-        ymin=mins,
-        ymax=maxes,
-        color="grey",
-        linestyle="--",
-        zorder=1,
-        alpha=0.7,
-    )
-    ax[0, 1].vlines(
-        x=Gamma_array,
-        ymin=mins,
-        ymax=maxes,
-        color="grey",
-        linestyle="--",
-        zorder=1,
-        alpha=0.7,
-    )
-
-    ax[1, 1].set_aspect("auto")
-    handles, labels = ax[1, 1].get_legend_handles_labels()
-    ax[1, 1].legend(
-        loc="upper right",
-        handles=handles,
-        labels=[f"{format_delta(label)}" for label in labels],
-    )
-
-    unfixed_xlim = sep_x_unfixed if sep_x_unfixed is not None else normal_x_unfixed
-    ax[1, 1].set_xlim(min(unfixed_xlim), max(unfixed_xlim))
-    ax[0, 1].set_ylim(mins, maxes)
-    ax[1, 1].set_ylim(mins, maxes)
-    ax[1, 1].xaxis.set_major_locator(MaxNLocator(nbins=10))
-    ax[1, 1].set_xlabel("Twist Angle (in degrees)")
-
-    ####### ADD inset for unfixed box curve for noise level=0
     xlim = (1.5, 2.15)
     ylim = (3.7, 4.7)
-    inset_pos = [0.4, 0.5, 0.4 * xlim[1] / xlim[0] * 0.5, 0.5 * ylim[1] / ylim[0] * 0.5]
-    if config.noise_level == 0:
-        unfixed_zoom_ax = ax[1, 1].inset_axes(
-            inset_pos, xlim=xlim, ylim=ylim, yticklabels=[]
-        )
-
-        dat = data[-1]
-        sep_x, sep_y = list(dat.unfixed.keys()), list(dat.unfixed.values())
-        sep_x, sep_y = np.array(sep_x), np.array(sep_y)
-        if sep_x_unfixed is None:
-            sep_x_unfixed = sep_x
-
-        unfixed_zoom_ax.plot(
-            sep_x,
-            sep_y,
-            label=f"{dat.tol:.0e}",
-            zorder=2,
-            color=colors[tolerances.index(dat.tol) - 1]
-            if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
-            else colors[0],
-            lw=2,
-        )
-        unfixed_zoom_ax.set_xlim(xlim[0], xlim[1])
-        unfixed_zoom_ax.set_ylim(ylim[0], ylim[1])
-
-        unfixed_zoom_ax.vlines(
-            x=Gamma_array[(Gamma_array >= xlim[0]) & (Gamma_array <= xlim[1])],
-            ymin=ylim[0],
-            ymax=ylim[1],
-            color="grey",
-            linestyle="--",
-            zorder=1,
-            alpha=0.7,
-        )
-        mark_inset(
-            ax[1, 1],  # parent axes
-            unfixed_zoom_ax,  # inset axes
-            loc1=2,  # upper right corner of inset
-            loc2=4,  # lower left corner of inset
-            fc="none",
-            ec="gray",
-        )
-
-    ###### ADD MOIRE INSETS INTO THE FIXED STANDARD PERSISTANCE DIAGRAM CURVES
+    inset_pos = [
+        0.4,
+        0.5,
+        0.4 * xlim[1] / xlim[0] * 0.5,
+        0.5 * ylim[1] / ylim[0] * 0.5,
+    ]
 
     fixed_moire: np.ndarray = fixed.moires[5]
     unfixed_moire: np.ndarray = unfixed.moires[5]
-
-    # fixed moire inset (bottom-right of first-column fixed panel)
-    fixed_moire_ax = ax[0, 0].inset_axes(
-        (0.3, 0.01, 0.8, 0.8),
-        xlim=(fixed_moire[:, 0].min() - 2, fixed_moire[:, 0].max() + 2),
-        ylim=(fixed_moire[:, 1].min() - 2, fixed_moire[:, 1].max() + 2),
-        xticklabels=[],
-        yticklabels=[],
-    )
-    fixed_moire_ax.scatter(
-        fixed_moire[:, 0],
-        fixed_moire[:, 1],
-        s=0.4,
-        facecolor="black",
-        edgecolor="black",
-        lw=0,
-    )
-    fixed_moire_ax.set_aspect("equal")
-    fixed_moire_ax.axis("off")
-
-    fixed_origin = np.mean(fixed_moire, axis=0)
     L_fixed = 1 / (2 * np.sin(np.deg2rad(0.85) / 2))
-    L_unfixed = 1 / (2 * np.sin(np.deg2rad(5) / 2))
-    fixed_L_vec = supercell_vector(L_fixed)  # adjust to your storage
-    draw_L_vector(
-        fixed_moire_ax,
-        (0, fixed_moire[:, 1].min()),
-        fixed_L_vec,
-        r"$\mathbf{L}_1$",
-        color="green",
-    )
-
-    starting_pos = np.array([0, fixed_moire[:, 1].min()]) + fixed_L_vec
-    rotated_vec = np.array(
-        [
-            [np.cos(np.pi / 3), -np.sin(np.pi / 3)],
-            [np.sin(np.pi / 3), np.cos(np.pi / 3)],
-        ]
-    ).reshape(2, 2) @ fixed_L_vec.reshape(-1, 1)
-    draw_L_vector(
-        fixed_moire_ax,
-        starting_pos,
-        rotated_vec.ravel(),
-        r"$\mathbf{L}_2$",
-        color="blue",
-    )
-
-    # variable moire inset (top-right of first-column variable panel)
-    unfixed_moire_ax = ax[1, 0].inset_axes(
-        (0.3, 0.2, 0.8, 0.8),
-        xlim=(fixed_moire[:, 0].min(), fixed_moire[:, 0].max()),
-        ylim=(fixed_moire[:, 1].min(), fixed_moire[:, 1].max()),
-        xticklabels=[],
-        yticklabels=[],
-    )
-    unfixed_moire_ax.set_facecolor("white")
-    unfixed_moire_ax.set_alpha(1.0)
-    unfixed_moire_ax.patch.set_visible(True)
-    unfixed_moire_ax.set_zorder(10)
-    unfixed_moire_ax.scatter(
-        unfixed_moire[:, 0],
-        unfixed_moire[:, 1],
-        s=0.7,
-        facecolor="black",
-        edgecolor="black",
-        lw=0,
-    )
-    unfixed_moire_ax.set_aspect("equal")
-    unfixed_origin = np.mean(unfixed_moire, axis=0)
-    unfixed_moire_ax.axis("off")
 
     xmin, xmax = unfixed_moire[:, 0].min(), unfixed_moire[:, 0].max()
     ymin, ymax = unfixed_moire[:, 1].min(), unfixed_moire[:, 1].max()
-
     cx = 0.5 * (xmin + xmax)
     cy = 0.5 * (ymin + ymax)
-
     box_size = 0.15 * (xmax - xmin)
-
     x0, x1 = cx - box_size, cx + box_size
     y0, y1 = cy - box_size, cy + box_size
-
-    axins = inset_axes(unfixed_moire_ax, width="30%", height="30%", loc="lower right")
     mask = (
         (unfixed_moire[:, 0] >= x0)
         & (unfixed_moire[:, 0] <= x1)
         & (unfixed_moire[:, 1] >= y0)
         & (unfixed_moire[:, 1] <= y1)
     )
-    axins.scatter(unfixed_moire[mask, 0], unfixed_moire[mask, 1], s=1, color="black")
-    axins.set_xlim(x0, x1)
-    axins.set_ylim(y0, y1)
-    axins.set_aspect("equal")
-    axins.set_facecolor("white")
-    axins.patch.set_alpha(1.0)
-    axins.patch.set_visible(True)
-    axins.set_zorder(11)
-    axins.set_xticks([])
-    axins.set_yticks([])
 
-    mark_inset(
-        unfixed_moire_ax,  # parent axes
-        axins,  # inset axes
-        loc1=1,  # upper right corner of inset
-        loc2=3,  # lower left corner of inset
-        fc="none",
-        ec="gray",
-        lw=1.0,
+    def draw_fixed_boxsize_panel(axis: Axes) -> list[Axes]:
+        axis.plot(normal_x, normal_y, color="black", zorder=2)
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        axis.set_ylabel("Fixed Boxsize")
+        axis.set_xlim(boxsize_xmin, boxsize_xmax)
+        axis.set_ylim(boxsize_ymin, boxsize_ymax)
+        axis.grid()
+
+        fixed_moire_ax = axis.inset_axes(
+            (0.3, 0.01, 0.8, 0.8),
+            xlim=(fixed_moire[:, 0].min() - 2, fixed_moire[:, 0].max() + 2),
+            ylim=(fixed_moire[:, 1].min() - 2, fixed_moire[:, 1].max() + 2),
+            xticklabels=[],
+            yticklabels=[],
+        )
+        fixed_moire_ax.scatter(
+            fixed_moire[:, 0],
+            fixed_moire[:, 1],
+            s=0.4,
+            facecolor="black",
+            edgecolor="black",
+            lw=0,
+        )
+        fixed_moire_ax.set_aspect("equal")
+        fixed_moire_ax.axis("off")
+
+        fixed_L_vec = supercell_vector(L_fixed)
+        draw_L_vector(
+            fixed_moire_ax,
+            (0, fixed_moire[:, 1].min()),
+            fixed_L_vec,
+            r"$\mathbf{L}_1$",
+            color="green",
+        )
+
+        starting_pos = np.array([0, fixed_moire[:, 1].min()]) + fixed_L_vec
+        rotated_vec = np.array(
+            [
+                [np.cos(np.pi / 3), -np.sin(np.pi / 3)],
+                [np.sin(np.pi / 3), np.cos(np.pi / 3)],
+            ]
+        ).reshape(2, 2) @ fixed_L_vec.reshape(-1, 1)
+        draw_L_vector(
+            fixed_moire_ax,
+            starting_pos,
+            rotated_vec.ravel(),
+            r"$\mathbf{L}_2$",
+            color="blue",
+        )
+        return []
+
+    def draw_fixed_delta_panel(axis: Axes) -> list[Axes]:
+        for sep_x, sep_y, label, color in fixed_series:
+            axis.plot(sep_x, sep_y, label=label, zorder=2, color=color)
+        axis.set_aspect("auto")
+        axis.set_xlim(min(fixed_xlim), max(fixed_xlim))
+        axis.set_ylim(mins, maxes)
+        axis.vlines(
+            x=Gamma_array,
+            ymin=mins,
+            ymax=maxes,
+            color="grey",
+            linestyle="--",
+            zorder=1,
+            alpha=0.7,
+        )
+        return []
+
+    def draw_variable_boxsize_panel(axis: Axes) -> list[Axes]:
+        axis.plot(normal_x_unfixed, normal_y_unfixed, color="black", zorder=2)
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        axis.set_ylabel("Variable Boxsize")
+        axis.set_xlim(boxsize_xmin, boxsize_xmax)
+        axis.set_ylim(boxsize_ymin, boxsize_ymax)
+        axis.set_xlabel("Twist Angle (in degrees)")
+        axis.grid()
+
+        unfixed_moire_ax = axis.inset_axes(
+            (0.3, 0.2, 0.8, 0.8),
+            xlim=(fixed_moire[:, 0].min(), fixed_moire[:, 0].max()),
+            ylim=(fixed_moire[:, 1].min(), fixed_moire[:, 1].max()),
+            xticklabels=[],
+            yticklabels=[],
+        )
+        unfixed_moire_ax.set_facecolor("white")
+        unfixed_moire_ax.set_alpha(1.0)
+        unfixed_moire_ax.patch.set_visible(True)
+        unfixed_moire_ax.set_zorder(10)
+        unfixed_moire_ax.scatter(
+            unfixed_moire[:, 0],
+            unfixed_moire[:, 1],
+            s=0.7,
+            facecolor="black",
+            edgecolor="black",
+            lw=0,
+        )
+        unfixed_moire_ax.set_aspect("equal")
+        unfixed_moire_ax.axis("off")
+
+        axins = inset_axes(
+            unfixed_moire_ax, width="30%", height="30%", loc="lower right"
+        )
+        axins.scatter(unfixed_moire[mask, 0], unfixed_moire[mask, 1], s=1, color="black")
+        axins.set_xlim(x0, x1)
+        axins.set_ylim(y0, y1)
+        axins.set_aspect("equal")
+        axins.set_facecolor("white")
+        axins.patch.set_alpha(1.0)
+        axins.patch.set_visible(True)
+        axins.set_zorder(11)
+        axins.set_xticks([])
+        axins.set_yticks([])
+
+        mark_inset(
+            unfixed_moire_ax,
+            axins,
+            loc1=1,
+            loc2=3,
+            fc="none",
+            ec="gray",
+            lw=1.0,
+        )
+        return []
+
+    def draw_variable_delta_panel(axis: Axes) -> list[Axes]:
+        for sep_x, sep_y, label, color in unfixed_series:
+            axis.plot(sep_x, sep_y, label=label, zorder=2, color=color)
+
+        axis.set_aspect("auto")
+        axis.set_xlim(min(unfixed_xlim), max(unfixed_xlim))
+        axis.set_ylim(mins, maxes)
+        axis.xaxis.set_major_locator(MaxNLocator(nbins=10))
+        axis.set_xlabel("Twist Angle (in degrees)")
+        axis.vlines(
+            x=Gamma_array,
+            ymin=mins,
+            ymax=maxes,
+            color="grey",
+            linestyle="--",
+            zorder=1,
+            alpha=0.7,
+        )
+
+        handles, labels = axis.get_legend_handles_labels()
+        axis.legend(
+            loc="upper right",
+            handles=handles,
+            labels=[f"{format_delta(label)}" for label in labels],
+        )
+
+        if config.noise_level == 0:
+            dat = data[-1]
+            sep_x = np.array(list(dat.unfixed.keys()))
+            sep_y = np.array(list(dat.unfixed.values()))
+            color = (
+                colors[tolerances.index(dat.tol) - 1]
+                if dat.tol in tolerances and tolerances.index(dat.tol) - 1 < len(colors)
+                else colors[0]
+            )
+
+            unfixed_zoom_ax = axis.inset_axes(
+                inset_pos, xlim=xlim, ylim=ylim, yticklabels=[]
+            )
+            unfixed_zoom_ax.patch.set_facecolor("white")
+            unfixed_zoom_ax.patch.set_alpha(1.0)
+            unfixed_zoom_ax.patch.set_visible(True)
+            unfixed_zoom_ax.plot(
+                sep_x,
+                sep_y,
+                label=f"{dat.tol:.0e}",
+                zorder=2,
+                color=color,
+                lw=2,
+            )
+            unfixed_zoom_ax.set_xlim(xlim[0], xlim[1])
+            unfixed_zoom_ax.set_ylim(ylim[0], ylim[1])
+            unfixed_zoom_ax.vlines(
+                x=Gamma_array[(Gamma_array >= xlim[0]) & (Gamma_array <= xlim[1])],
+                ymin=ylim[0],
+                ymax=ylim[1],
+                color="grey",
+                linestyle="--",
+                zorder=1,
+                alpha=0.7,
+            )
+            mark_inset(
+                axis,
+                unfixed_zoom_ax,
+                loc1=2,
+                loc2=4,
+                fc="none",
+                ec="gray",
+            )
+            return [unfixed_zoom_ax]
+        return []
+
+    fig, ax = plt.subplots(
+        2,
+        2,
+        figsize=(2 * fs_x, 2 * fs_y),
+        sharey="col",
+        sharex="col",
+        constrained_layout=True,
     )
+    draw_fixed_boxsize_panel(ax[0, 0])
+    draw_fixed_delta_panel(ax[0, 1])
+    draw_variable_boxsize_panel(ax[1, 0])
+    draw_variable_delta_panel(ax[1, 1])
 
     file_path = (
         make_dir(fig_dir, "permutation_distances")
         / f"permutation_distances{addifier(config, data_tolerances=[d.tol for d in data if d.tol is not None], tolerances=tolerances)}.pdf"
     )
+
+    # determine if the conditions of saving out subfigures for the paper is met
+    save_subfigures = should_save_subfigures()
+    subfigure_dir = None
+    if save_subfigures:
+        subfigure_dir = make_dir(fig_dir, "permutation_distances_subfigure")
+
     print(f"Saving to file: {file_path}")
-    # Keep the figure transparent while preserving a white mask under the unfixed moire inset.
-    fig.patch.set_alpha(0.0)
-    for axis in fig.axes:
-        axis.patch.set_alpha(0.0)
-    unfixed_moire_ax.patch.set_facecolor("white")
-    unfixed_moire_ax.patch.set_alpha(1.0)
-    axins.patch.set_facecolor("white")
-    axins.patch.set_alpha(1.0)
     if save:
         print(f"Saving the plot to {file_path}")
-        fig.savefig(file_path, transparent=False)
+        fig.savefig(file_path)
+
+        if save_subfigures and subfigure_dir is not None:
+            subplot_drawers = {
+                "fixed_boxsize": (draw_fixed_boxsize_panel, False),
+                "fixed_boxsize_deltas": (draw_fixed_delta_panel, False),
+                "variable_boxsize": (draw_variable_boxsize_panel, False),
+                "variable_boxsize_deltas": (draw_variable_delta_panel, True),
+            }
+            for name, (draw_fn, transparent_main_axis) in subplot_drawers.items():
+                build_subplot_figure(
+                    draw_fn,
+                    subfigure_dir / f"{name}.pdf",
+                    transparent_main_axis=transparent_main_axis,
+                )
+
     if display_plot:
         plt.show()
     else:
@@ -913,26 +964,28 @@ def plot_delta_separation_comparison(
         print(f"delta {delta} not found in data.")
         return None
 
-    fig, ax = plt.subplots(1, 2, figsize=(2 * fs_x, fs_y), constrained_layout=True)
-
     D = data[data_index].fixed_diagrams[angle]
     plotter = PersistencePlotter(D)
 
-    # plot density persistence diagram
-    ax[0] = plotter.plot_persistence(
-        axes=ax[0],
-        add_density=True,
-        cmap_for_density="hot_r",
-        marker_size=5,
-        xlim=xlim,
-        ylim=ylim,
-        title=title,
-    )
+    def draw_density_panel(axis: Axes) -> Axes:
+        return plotter.plot_persistence(
+            axes=axis,
+            add_density=True,
+            cmap_for_density="hot_r",
+            marker_size=5,
+            xlim=xlim,
+            ylim=ylim,
+            title=title,
+        )
 
-    # plot delta separation mechanism
-    ax[1] = plotter.delta_separation_mechanism(
-        ax[1], tol=delta, marker_size=5, xlim=xlim, ylim=ylim
-    )
+    def draw_mechanism_panel(axis: Axes) -> Axes:
+        return plotter.delta_separation_mechanism(
+            axis, tol=delta, marker_size=5, xlim=xlim, ylim=ylim
+        )
+
+    fig, ax = plt.subplots(1, 2, figsize=(2 * fs_x, fs_y), constrained_layout=True)
+    ax[0] = draw_density_panel(ax[0])
+    ax[1] = draw_mechanism_panel(ax[1])
 
     filename = f"delta-separation-process{addifier(config=config)}.pdf"
     file_path = make_dir(fig_dir, "delta_separation_comparisons") / filename
@@ -995,7 +1048,7 @@ def plot_peak_classification(
 
         # Scatter plots
         if tp_angles:
-            tp_vals = np.interp(tp_angles, theta_vals, peaks["s"])
+            tp_vals = np.interp(tp_angles, theta_vals, peaks.s)
             ax[j].scatter(
                 tp_angles,
                 tp_vals,
@@ -1005,7 +1058,7 @@ def plot_peak_classification(
                 zorder=3,
             )
         if fp_angles:
-            fp_vals = np.interp(fp_angles, theta_vals, peaks["s"])
+            fp_vals = np.interp(fp_angles, theta_vals, peaks.s)
             ax[j].scatter(
                 fp_angles,
                 fp_vals,
@@ -1015,7 +1068,7 @@ def plot_peak_classification(
                 zorder=4,
             )
         if fn_angles:
-            fn_vals = np.interp(fn_angles, theta_vals, peaks["s"])
+            fn_vals = np.interp(fn_angles, theta_vals, peaks.s)
             ax[j].scatter(
                 fn_angles,
                 fn_vals,
@@ -1027,7 +1080,7 @@ def plot_peak_classification(
 
         # Threshold line
         ax[j].axhline(
-            y=peaks["tau"], color="gray", linestyle="--", label=r"$\tau_d(\kappa)$"
+            y=peaks.tau, color="gray", linestyle="--", label=r"$\tau_d(\kappa)$"
         )
         ax[j].set_title(f"{format_delta(tol)}")
         if j >= (nrows - 1) * ncols:
