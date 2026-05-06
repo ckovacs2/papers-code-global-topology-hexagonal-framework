@@ -2,3 +2,5 @@ data/**/*.pkl filter=lfs diff=lfs merge=lfs -text
 data/**/OUTCAR filter=lfs diff=lfs merge=lfs -text
 figures/**/*.pdf filter=lfs diff=lfs merge=lfs -text
 figures/**/*.png filter=lfs diff=lfs merge=lfs -text
+figures_for_repo/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+figures_for_repo/**/*.png filter=lfs diff=lfs merge=lfs -text
