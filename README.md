@@ -40,9 +40,9 @@ A minimal environment to execute these notebooks can be installed via `pip insta
 ### Support
 This research was primarily supported by the National Science Foundation Materials Research Science and Engineering Center program through the UT Knoxville Center for Advanced Materials and Manufacturing (DMR-2309083).
 
-<img width="400px" src="https://camm.utk.edu/wp-content/uploads/2025/05/MRSEC-logo_clear-background.png">
+<img width="400" src="./assets/MRSEC-logo_clear-background.png" alt="NSF MRSEC logo">
 
-<img width="400px" src="https://camm.utk.edu/wp-content/uploads/2025/05/camm_logo_centered-768x287.png">
+<img width="400" src="./assets/camm_logo_centered-768x287.png" alt="UT Knoxville CAMM logo">
 
 ### Figures
 
