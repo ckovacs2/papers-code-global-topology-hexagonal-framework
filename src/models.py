@@ -55,6 +55,7 @@ class SSFRunResult:
     angles: list[str]
     distances: np.ndarray
 
+
 @dataclass
 class PeakClassficationResult:
     theta: np.ndarray

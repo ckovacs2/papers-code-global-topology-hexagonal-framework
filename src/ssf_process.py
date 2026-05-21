@@ -252,6 +252,7 @@ def _run_scale_to_same_size(
 
     return model
 
+
 def _run_once(
     moires: dict[float, np.ndarray],
     L_dict: dict[float, float],
@@ -263,7 +264,6 @@ def _run_once(
     enforce_common_grid: bool = True,
     scale_to_same_size: bool = False,
     overwrite: bool = False,
-  
 ) -> SSFRunResult:
     if not moires:
         raise ValueError("moires is empty")
@@ -286,6 +286,7 @@ def _run_once(
             plot_ssfs=plot_ssfs,
         )
 
+
 def calculate_ssf_across_angles(
     pipelines: Mapping[int, AbstractPersistenceModel],
     config: dict[int, ConfigModel],
@@ -296,7 +297,6 @@ def calculate_ssf_across_angles(
     scale_to_same_size: bool = False,
     overwrite: bool = False,
 ) -> dict[int, SSFRunResult]:
-
     ssf_dict = {
         trial: _run_once(
             moires=pipeline.moires,
@@ -308,7 +308,7 @@ def calculate_ssf_across_angles(
             bounds=bounds,
             enforce_common_grid=enforce_common_grid,
             scale_to_same_size=scale_to_same_size,
-            overwrite=overwrite
+            overwrite=overwrite,
         )
         for trial, pipeline in pipelines.items()
     }

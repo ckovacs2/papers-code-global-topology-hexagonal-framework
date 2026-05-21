@@ -35,13 +35,17 @@ plt.style.use("./styles/sans.mplstyle")
 
 fs_x, fs_y = 3.4039, 2.10373
 
+
 def format_delta(v):
     if v == "SSF":
         return r"$\Delta S(\theta)$"
     elif v == "Hausdorff":
         return r"$H(\theta)$"
     elif v == "0":
-        return r"$F_0(\theta)$"
+        return r"$F_{\delta=0}(\theta)$"
+    elif isinstance(v, (int, float, np.integer, np.floating)) and float(v) == 0.0:
+        return r"$F_{\delta=0}(\theta)$"
+    
     if isinstance(v, (int, np.integer)):
         exp = int(v)
     elif isinstance(v, (float, np.floating)):
@@ -52,7 +56,9 @@ def format_delta(v):
             exp = int(s.lower().split("e")[-1])
         else:
             exp = int(float(s))
-    return rf"$F_{{10^{{{exp}}}}}(\theta)$"
+            
+    exp_string = rf"10^{{{exp}}}"
+    return rf"$F_{{\delta={exp_string}}}(\theta)$"
 
 
 def make_dir(fig_dir: Path, name: str) -> Path:
@@ -343,7 +349,13 @@ class PersistencePlotter:
             label="Accepted",
             zorder=3,
         )
-        axes.legend(loc="lower right")
+        axes.legend(
+            loc="lower right",
+            frameon=True,
+            facecolor="white",
+            edgecolor="black",
+            fancybox=True,
+        )
 
         if xlim is None:
             xlim = [axis_start, axis_end]
@@ -730,7 +742,7 @@ def plot_permutation_distances(
             (0, fixed_moire[:, 1].min()),
             fixed_L_vec,
             r"$\mathbf{L}_1$",
-            color="green",
+            color="goldenrod",
         )
 
         starting_pos = np.array([0, fixed_moire[:, 1].min()]) + fixed_L_vec
@@ -745,7 +757,7 @@ def plot_permutation_distances(
             starting_pos,
             rotated_vec.ravel(),
             r"$\mathbf{L}_2$",
-            color="blue",
+            color="purple",
         )
         return []
 
@@ -800,7 +812,9 @@ def plot_permutation_distances(
         axins = inset_axes(
             unfixed_moire_ax, width="30%", height="30%", loc="lower right"
         )
-        axins.scatter(unfixed_moire[mask, 0], unfixed_moire[mask, 1], s=1, color="black")
+        axins.scatter(
+            unfixed_moire[mask, 0], unfixed_moire[mask, 1], s=1, color="black"
+        )
         axins.set_xlim(x0, x1)
         axins.set_ylim(y0, y1)
         axins.set_aspect("equal")
@@ -846,6 +860,10 @@ def plot_permutation_distances(
             loc="upper right",
             handles=handles,
             labels=[f"{format_delta(label)}" for label in labels],
+            frameon=True,
+            facecolor="white",
+            edgecolor="black",
+            fancybox=True,
         )
 
         if config.noise_level == 0:
@@ -1375,7 +1393,11 @@ def plot_noise_summary(
         handle, label = ax.get_legend_handles_labels()
         handles += handle
         labels += label
-    ax1.legend(handles, labels, title="Noise Metric", loc="upper left")
+    ax1.legend(
+        handles, 
+        labels, 
+        title="Noise Metric", 
+        loc="upper left")
     ax1.grid()
 
     filename = f"noise-metrics{addifier(config, data_tolerances=list(noise_summary['Tolerance'].unique()), tolerances=tolerances)}.pdf"

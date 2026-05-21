@@ -2,6 +2,7 @@ from typing import Literal
 import numpy as np
 from scipy.spatial import cKDTree
 
+
 class DeltaSeparation:
     """
     Deterministic persistence-prioritized greedy delta-separation.
@@ -47,11 +48,13 @@ class DeltaSeparation:
         persistence = D[:, 1] - D[:, 0]
 
         # np.lexsort uses the LAST key as the primary sort key.
-        order = np.lexsort((
-            D[:, 1],         # tertiary: death
-            D[:, 0],         # secondary: birth
-            -persistence,    # primary: decreasing persistence
-        ))
+        order = np.lexsort(
+            (
+                D[:, 1],  # tertiary: death
+                D[:, 0],  # secondary: birth
+                -persistence,  # primary: decreasing persistence
+            )
+        )
         return D[order]
 
     @staticmethod

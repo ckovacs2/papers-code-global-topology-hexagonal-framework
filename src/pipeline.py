@@ -20,6 +20,7 @@ from ssf_process import calculate_ssf_across_angles
 from geometry_process import compute_hausdorff_across_angles
 from models import ConfigModel, DistancesModel, SSFRunResult, PeakClassficationResult
 
+
 def mad(x):
     return np.median(np.abs(x - np.median(x)))
 
@@ -198,7 +199,10 @@ def classify_peaks(
 
     return classified_peaks
 
-def get_scores(peak_idx, df): return -df[peak_idx]
+
+def get_scores(peak_idx, df):
+    return -df[peak_idx]
+
 
 def _collect_preds_targets_indexes(
     theta: np.ndarray,
