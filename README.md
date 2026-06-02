@@ -1,11 +1,11 @@
-[![Paper](https://img.shields.io/badge/paper-arXiv%3AXXXX.YYYYY-B31B1B.svg)](https://arxiv.org/abs/XXXX.YYYYY)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19003761.svg)](https://zenodo.org/badge/latestdoi/XXXXYYYYY)
+<!-- [![Paper](https://img.shields.io/badge/paper-arXiv%3AXXXX.YYYYY-B31B1B.svg)](https://arxiv.org/abs/XXXX.YYYYY) -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19003761.svg)](https://zenodo.org/records/19003761)
 
 # Topological Fingerprints of Commensurate Order in Twisted Moiré Lattices
 
 Collin J. Kovacs, Jiangxu Li, Yang Zhang, Konstantinos D. Vogiatzis, Adrian Del Maestro, Vasileios Maroulas
 
-[arXiv:XXXX.YYYYY](https://arxiv.org/abs/XXXX.YYYYY)
+<!-- [arXiv:XXXX.YYYYY](https://arxiv.org/abs/XXXX.YYYYY) -->
 
 ### Abstract
 Moiré patterns in twisted bilayer materials generate long-range periodic order that is highly sensitive to twist angle. Identifying commensurate angles from real-space atomic structures remains challenging, as spectral and geometric methods emphasize global periodicity and are sensitive to disorder and finite-size effects. Here, we introduce a topological framework that quantifies moiré periodicity by treating atomic configurations as point-cloud data and extracting multiscale signatures using persistent homology. Central to our approach is a small-neighborhood separation filter that removes redundant local motifs in persistence diagrams while preserving commensurate structural features. This separation collapses redundant topological motifs in persistence diagrams, producing sharp minima in Wasserstein distances between twisted configurations and an untwisted reference that recovers known commensurate angles. We benchmark this framework against geometric and spectral similarity measures and show that the resulting topological descriptors remain stable under positional disorder ranging from weak perturbations to displacements on the order of the lattice spacing. We further transfer these descriptors using a constrained Gaussian-process surrogate to sparsely sampled configurations of twisted $\text{MoTe}_2$ dichalcogenide. These results establish topological descriptors with neighborhood separation as a robust framework for identifying commensurate order in moiré systems, even under disorder, sparsity, and finite-size effects.
